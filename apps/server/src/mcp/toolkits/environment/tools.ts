@@ -7,15 +7,21 @@ import {
   OrchestratorMcpEnvironmentTarget,
   OrchestratorMcpFailure,
   ProjectId,
+  ProviderInstanceMutation,
+  ResolvedKeybindingsConfig,
   ServerSettings,
   SecretRef,
   ServerSettingsPatch,
   TrimmedNonEmptyString,
 } from "@t3tools/contracts";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import * as FileSystem from "effect/FileSystem";
+import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import { Tool, Toolkit } from "effect/ai";
 import * as ServerEnvironment from "../../../environment/ServerEnvironment.ts";
 import * as HostResources from "../../../resourceTelemetry/HostResources.ts";
+import * as Keybindings from "../../../keybindings.ts";
 import * as ThreadCommandExecutor from "../../../orchestration-v2/ThreadCommandExecutor.ts";
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as Project from "../../../project/ProjectService.ts";
@@ -63,6 +69,13 @@ const Machine = Schema.Struct({
   memoryTotalGb: Schema.Number,
   diskFreeGb: Schema.NullOr(Schema.Number),
 });
+// Plain strings: the full command enum would cost every agent ~5 KB. Handlers decode them.
+const KeybindingRuleFields = {
+  key: Schema.String,
+  command: Schema.String,
+  when: Schema.optionalKey(Schema.String),
+};
+const fullAccessOnly = "Live full-access or default caller thread only.";
 const EnvironmentReadTool = Tool.make("t3_environment_read", {
   ...shared,
   description:
@@ -148,9 +161,54 @@ const McpServerUpdateTool = Tool.make("t3_mcp_server_update", {
     servers: Schema.Record(McpServerName, mcpServerFields(McpValueRead)),
   }),
 }).annotate(Tool.Destructive, true);
+const SettingsReadTool = Tool.make("t3_settings_read", {
+  ...shared,
+  description: "Read every environment setting and the keybindings. Secrets come back masked.",
+  dependencies: [...shared.dependencies, Keybindings.Keybindings],
+  success: Schema.Struct({ settings: ServerSettings, keybindings: ResolvedKeybindingsConfig }),
+})
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.Destructive, false);
+const SettingsUpdateTool = Tool.make("t3_settings_update", {
+  ...shared,
+  description: `Update environment settings. ${fullAccessOnly} \`patch\` takes the fields \`t3_settings_read\` returns; omitted fields are unchanged, but a field inside \`sourceControlHosts.<kind>\` is replaced whole, so resend its masked entries. A secret field takes \`secretRef:<ref>\` from \`request_secret\`, never a raw value; a masked value keeps the stored secret. Change providers one at a time with \`providerInstanceMutation\`.`,
+  dependencies: [
+    ...shared.dependencies,
+    SecretRequests.SecretRequests,
+    ChildProcessSpawner.ChildProcessSpawner,
+    FileSystem.FileSystem,
+    Path.Path,
+  ],
+  parameters: Schema.Struct({
+    patch: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
+    providerInstanceMutation: Schema.optionalKey(ProviderInstanceMutation),
+  }),
+  success: ServerSettings,
+}).annotate(Tool.Destructive, true);
+const KeybindingUpsertTool = Tool.make("t3_keybinding_upsert", {
+  ...shared,
+  description: `Add or replace a keybinding. ${fullAccessOnly} Rule fields and command ids match the keybindings \`t3_settings_read\` returns; \`replace\` names the rule to swap out.`,
+  dependencies: [...shared.dependencies, Keybindings.Keybindings],
+  parameters: Schema.Struct({
+    ...KeybindingRuleFields,
+    replace: Schema.optionalKey(Schema.Struct(KeybindingRuleFields)),
+  }),
+  success: ResolvedKeybindingsConfig,
+}).annotate(Tool.Destructive, true);
+const KeybindingRemoveTool = Tool.make("t3_keybinding_remove", {
+  ...shared,
+  description: `Remove a keybinding. ${fullAccessOnly}`,
+  dependencies: [...shared.dependencies, Keybindings.Keybindings],
+  parameters: Schema.Struct(KeybindingRuleFields),
+  success: ResolvedKeybindingsConfig,
+}).annotate(Tool.Destructive, true);
 export const EnvironmentToolkit = Toolkit.make(
   EnvironmentReadTool,
   EnvironmentPreferencesTool,
   McpServersReadTool,
   McpServerUpdateTool,
+  SettingsReadTool,
+  SettingsUpdateTool,
+  KeybindingUpsertTool,
+  KeybindingRemoveTool,
 );
