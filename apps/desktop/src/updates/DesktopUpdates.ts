@@ -533,7 +533,10 @@ export const make = Effect.gen(function* () {
         manualInstall,
         disabledByEnv: config.disableAutoUpdate,
         hasUpdateFeedConfig:
-          Option.isSome(appUpdateYmlConfig) || mockUpdates || policy.feedUrl !== undefined,
+          Option.isSome(appUpdateYmlConfig) ||
+          mockUpdates ||
+          policy.feedUrl !== undefined ||
+          electronUpdater.providesOwnFeed,
       }),
     );
   });
@@ -550,6 +553,8 @@ export const make = Effect.gen(function* () {
   const offerable = (version: string, state: DesktopUpdateState) =>
     Ref.get(releaseFloorRef).pipe(
       Effect.map((floor) => {
+        // An updater with its own feed has no release channels.
+        if (electronUpdater.providesOwnFeed) return true;
         if (desktopUpdateChannelOf(version) !== state.channel) return false;
         if (Option.isSome(floor) && compareSemverVersions(version, floor.value) < 0) return false;
         // Manual checks follow the saved track without a reinstall or a downgrade.
