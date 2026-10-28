@@ -24,6 +24,7 @@ import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
+import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Stream from "effect/Stream";
@@ -116,12 +117,19 @@ const PI_MODEL_SELECTION = { instanceId: ProviderInstanceId.make("pi"), model: "
 const nativeId = ({ source }: ReturnType<typeof candidate>) =>
   source.provider === "pi" ? source.filePath : source.providerSessionId;
 
-function claudeMatch(source: ReturnType<typeof candidate>): AgentSessionScanner.ClaudeSessionMatch {
+function claudeMatch(
+  source: ReturnType<typeof candidate>,
+  workspaceRoot: string,
+): AgentSessionScanner.ClaudeSessionMatch {
   return {
     sessionId: source.source.providerSessionId,
     title: source.thread.title,
     cwd:
-      source.source.providerSessionId === "outside-project" ? "/elsewhere" : "/workspace/project",
+      source.source.providerSessionId === "outside-project"
+        ? `${workspaceRoot}/../elsewhere`
+        : source.source.providerSessionId === "gone-folder"
+          ? `${workspaceRoot}/../gone`
+          : workspaceRoot,
     filePath: source.source.filePath,
     providerInstanceId: source.source.providerInstanceId,
     mtimeMs: 2,
@@ -255,6 +263,7 @@ const makeImporter = Effect.fn(function* (
     ServerSettings.ServerSettingsService,
     ServerSettingsError
   > = ServerSettings.layerTest(),
+  workspaceRoot = "/workspace/project",
 ) {
   const sql = yield* SqlClient.SqlClient;
   const events = yield* EventStore.EventStoreV2;
@@ -263,7 +272,7 @@ const makeImporter = Effect.fn(function* (
   const layerDatabase = Layer.succeed(SqlClient.SqlClient, sql);
   const layerNode = Layer.mergeAll(NodeServices.layer, NodeCrypto.layer);
   const layerWorkspacePaths = WorkspacePaths.layer.pipe(Layer.provide(NodeServices.layer));
-  const layerConfig = ServerConfig.layerTest("/workspace/project", {
+  const layerConfig = ServerConfig.layerTest(workspaceRoot, {
     prefix: "t3-agent-importer-",
   }).pipe(Layer.provide(layerNode));
   const layerProjectStore = ProjectStore.layer.pipe(Layer.provide(layerDatabase));
@@ -284,7 +293,7 @@ const makeImporter = Effect.fn(function* (
         payload: {
           projectId,
           title: "Project",
-          workspaceRoot: "/workspace/project",
+          workspaceRoot,
           defaultModelSelection: null,
           scripts: [],
           createdAt: timestamp,
@@ -405,9 +414,9 @@ const makeImporter = Effect.fn(function* (
                 Effect.succeed(
                   candidates.flatMap((entry) =>
                     entry.source.provider === "claudeAgent" &&
-                    entry.source.providerSessionId === query &&
+                    entry.source.providerSessionId === query.toLowerCase() &&
                     entry._tag === "Importable"
-                      ? [claudeMatch(entry)]
+                      ? [claudeMatch(entry, workspaceRoot)]
                       : [],
                   ),
                 ),
@@ -1140,8 +1149,22 @@ it.effect("imports one Claude session into its folder's project once", () =>
       "claudeAgent",
     );
     const outside = candidate(CLAUDE_MODEL_SELECTION, "outside-project", "claudeAgent");
+    const gone = candidate(CLAUDE_MODEL_SELECTION, "gone-folder", "claudeAgent");
+    const unresumable = candidate(CLAUDE_MODEL_SELECTION, "not-a-uuid", "claudeAgent");
+    const fs = yield* FileSystem.FileSystem;
+    const root = yield* fs.makeTempDirectoryScoped();
+    const workspaceRoot = `${root}/project`;
+    yield* fs.makeDirectory(workspaceRoot);
+    yield* fs.makeDirectory(`${root}/elsewhere`);
     yield* seedOwner(owned);
-    const { importer, published } = yield* makeImporter([session, owned, outside]);
+    const { importer, published } = yield* makeImporter(
+      [session, owned, outside, gone, unresumable],
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      workspaceRoot,
+    );
     const sessionId = session.source.providerSessionId;
 
     const first = yield* importer.importClaudeSession({ sessionId });
@@ -1149,17 +1172,30 @@ it.effect("imports one Claude session into its folder's project once", () =>
     const records = yield* projections.getThreadRecords(first.threadId, ["messages"]);
     expect(records.messages.map((message) => message.text)).toEqual(["Fix it", "Fixed"]);
     const publishedAfterFirst = published.length;
-    expect(yield* importer.importClaudeSession({ sessionId })).toEqual(first);
+    expect(yield* importer.importClaudeSession({ sessionId: sessionId.toUpperCase() })).toEqual(
+      first,
+    );
     expect(published).toHaveLength(publishedAfterFirst);
 
     const errors = yield* Effect.forEach(
-      ["missing-session", owned.source.providerSessionId, "outside-project"],
+      [
+        "missing-session",
+        owned.source.providerSessionId,
+        "outside-project",
+        "gone-folder",
+        "not-a-uuid",
+      ],
       (id) => Effect.flip(importer.importClaudeSession({ sessionId: id })),
     );
     expect(errors.map((error) => error._tag)).toEqual([
       "ClaudeSessionNotFoundError",
       "ClaudeSessionInUseError",
       "ClaudeSessionProjectNotFoundError",
+      "ClaudeSessionProjectNotFoundError",
+      "ClaudeSessionNotFoundError",
     ]);
-  }).pipe(Effect.scoped, Effect.provide(persistence)),
+    // A session whose folder no longer exists still lists, without a project.
+    const listed = yield* importer.searchClaudeSessions({ query: "gone-folder" });
+    expect(listed.sessions.map((entry) => entry.projectId)).toEqual([null]);
+  }).pipe(Effect.scoped, Effect.provide(Layer.merge(persistence, NodeServices.layer))),
 );
