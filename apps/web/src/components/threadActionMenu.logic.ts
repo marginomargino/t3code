@@ -1,6 +1,7 @@
 import type { ContextMenuItem } from "@t3tools/contracts/ipc";
 import type { KeybindingCommand } from "@t3tools/contracts/keybindings";
 import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import type { SnoozePreset } from "@t3tools/client-runtime/state/thread-settled";
 import { mSource, msg } from "gt-react";
 
@@ -24,6 +25,7 @@ export type ThreadActionMenuId =
   | "unsnooze"
   | GroupMenuId
   | "rename"
+  | "fork"
   | "regenerate-title"
   | "mark-unread"
   | "organize"
@@ -127,6 +129,7 @@ export interface ThreadActionMenuState {
   readonly isRunning: boolean;
   /** The server marks unread against the latest run's completion, so in-flight runs cannot be. */
   readonly hasCompletedRun: boolean;
+  readonly hasRun: boolean;
   readonly supports: {
     readonly settlement: boolean;
     readonly autoSettleOptOut: boolean;
@@ -158,6 +161,18 @@ export type SidebarThreadMenuState = Omit<
   /** Delete asks first only while the confirm setting is on, so only then does it read Delete…. */
   readonly confirmsDelete: boolean;
 };
+
+/** The server forks from the latest stable run, and providers refuse to fork mid-turn. */
+export function threadCanFork(input: {
+  readonly hasRun: boolean;
+  readonly isRunning: boolean;
+}): boolean {
+  return input.hasRun && !input.isRunning;
+}
+
+export function threadHasRun(thread: Pick<EnvironmentThreadShell, "latestRun">): boolean {
+  return thread.latestRun != null;
+}
 
 /**
  * Local navigation, read markers, and copying remain available to read-only clients. Organize and
@@ -609,6 +624,12 @@ export function buildThreadActionMenuItems(
       icon: "pencil",
       disabled: state.canRename === false,
       separatorBefore: true,
+    },
+    {
+      id: "fork",
+      label: resolve(msg("Fork thread")),
+      icon: "git-branch",
+      disabled: !threadCanFork(state),
     },
     ...(state.supports.titleRegeneration
       ? [

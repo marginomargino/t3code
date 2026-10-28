@@ -653,6 +653,12 @@ const SETTINGS_ROWS = [
     ],
   },
   {
+    id: "sidebar-fork-display",
+    title: "Show forks under parent",
+    to: "/settings/general",
+    searchTerms: ["fork nested tree indent parent child threads sidebar"],
+  },
+  {
     id: "guest-links",
     title: msg("Guest links"),
     to: "/settings/labs",

@@ -64,6 +64,7 @@ import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
 import { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { useLocation, useNavigate, useRouter } from "@tanstack/react-router";
+import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
 import {
   AppWindowIcon,
   ArrowLeftIcon,
@@ -78,6 +79,7 @@ import {
   FolderGit2Icon,
   FolderIcon,
   FolderPlusIcon,
+  GitForkIcon,
   MessageSquareDashedIcon,
   LinkIcon,
   MessageSquareIcon,
@@ -128,6 +130,8 @@ import {
 import { composerPromptLink, copyPromptLink } from "./promptLinks/copyPromptLink";
 import { updateClientSettings, useClientSettings } from "../hooks/useSettings";
 import { useStableCallback } from "../hooks/useStableCallback";
+import { useForkThread } from "../hooks/useForkThread";
+import { threadCanFork, threadHasRun } from "./threadActionMenu.logic";
 import { readLocalApi } from "../localApi";
 import { desktopLocalBackendId } from "../connection/desktopLocal";
 import { filesystemEnvironment, useFilesystemReadAccess } from "../state/filesystem";
@@ -564,6 +568,11 @@ function OpenCommandPaletteDialog(props: {
   const activeThreadServerConfig = serverConfigs.get(
     activeThread?.environmentId ?? ("" as EnvironmentId),
   );
+  const canOperateActiveThread = useEnvironmentScope(
+    activeThread?.environmentId ?? null,
+    AuthOrchestrationOperateScope,
+  );
+  const forkThread = useForkThread();
   const canShareActiveThreadWithGuest = useAtomValue(
     canShareWithGuestAtom(activeThread?.environmentId ?? ("" as EnvironmentId)),
   );
@@ -1823,6 +1832,27 @@ function OpenCommandPaletteDialog(props: {
 
   if (activeThread !== null) {
     const thread = activeThread;
+    actionItems.push({
+      kind: "action",
+      value: "action:fork-thread",
+      searchTerms: ["fork", "branch", "copy", "duplicate", "thread"],
+      title: "Fork thread",
+      disabled:
+        !canOperateActiveThread ||
+        !threadCanFork({
+          hasRun: threadHasRun(thread),
+          isRunning: !threadRuntimeCanArchive(thread.runtime),
+        }),
+      icon: <GitForkIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        const error = await forkThread({
+          environmentId: thread.environmentId,
+          sourceThreadId: thread.id,
+          sourceTitle: thread.title,
+        });
+        if (error !== null) throw new Error(error);
+      },
+    });
     actionItems.push({
       kind: "action",
       value: "action:restart-agent-session",
