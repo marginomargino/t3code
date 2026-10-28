@@ -28,6 +28,7 @@ import {
   DEFAULT_RUNTIME_MODE,
   isRuntimeModeAbove,
 } from "@t3tools/contracts/providerPolicy";
+import type { Project } from "@t3tools/contracts/project";
 import { normalizeProjectPathForComparison } from "@t3tools/shared/path";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import * as Context from "effect/Context";
@@ -724,13 +725,14 @@ const make = Effect.gen(function* () {
   });
 
   const projectForCwd = (cwd: string) =>
-    projects
-      .getByWorkspaceRoot(cwd)
-      .pipe(
-        Effect.mapError(
-          (cause) => new AgentSessionScanError({ operation: "read-projects", cause }),
-        ),
-      );
+    projects.getByWorkspaceRoot(cwd).pipe(
+      Effect.catch((cause) =>
+        // Old sessions often ran in folders that no longer exist.
+        cause.operation === "normalize-workspace"
+          ? Effect.succeed(Option.none<Project>())
+          : Effect.fail(new AgentSessionScanError({ operation: "read-projects", cause })),
+      ),
+    );
 
   const searchClaudeSessions = Effect.fn("AgentSessionImporter.searchClaudeSessions")(function* (
     input: ClaudeSessionSearchInput,
@@ -754,7 +756,7 @@ const make = Effect.gen(function* () {
     input: ClaudeSessionImportInput,
   ) {
     const [match] = yield* scanner.findClaudeSessions(input.sessionId);
-    if (match === undefined || match.sessionId !== input.sessionId) {
+    if (match === undefined || match.sessionId.toLowerCase() !== input.sessionId.toLowerCase()) {
       return yield* new ClaudeSessionNotFoundError({ sessionId: input.sessionId });
     }
     const project = yield* projectForCwd(match.cwd);
@@ -781,7 +783,11 @@ const make = Effect.gen(function* () {
       thread: read.thread,
       source: read.source,
     }).pipe(
-      Effect.mapError((cause) => new AgentSessionScanError({ operation: "import-session", cause })),
+      Effect.mapError((cause) =>
+        cause._tag === "AgentSessionUnresumableSessionError"
+          ? new ClaudeSessionNotFoundError({ sessionId: input.sessionId })
+          : new AgentSessionScanError({ operation: "import-session", cause }),
+      ),
     );
     if (imported === "thread-owned" || imported === "thread-deleting" || imported === "thread-diverged") {
       return yield* new ClaudeSessionInUseError({ sessionId: input.sessionId });
