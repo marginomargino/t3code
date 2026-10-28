@@ -143,7 +143,7 @@ import { isCommandPaletteOpen, openCommandPalette } from "../commandPaletteBus";
 import { registerAdvanceToNextThread } from "../advanceToNextThread";
 import { registerSettleAndAdvance, registerSnoozeAndAdvance } from "../settleAndAdvance";
 import { resolveThreadActionProjectRef, startNewThreadFromContext } from "../lib/chatThreadActions";
-import { useClientSettings } from "../hooks/useSettings";
+import { persistClientSettingsPatch, useClientSettings } from "../hooks/useSettings";
 import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
 import { useLocalStorage } from "../hooks/useLocalStorage";
 import { useNowMinute } from "../hooks/useNowMinute";
@@ -195,6 +195,7 @@ import {
   canMarkLatestRunUnread,
   isThreadTriageAction,
   threadActionRequiresOperate,
+  threadHasRun,
 } from "./threadActionMenu.logic";
 import {
   closeThreadPopout,
@@ -206,6 +207,7 @@ import {
   applySidebarThreadDrop,
   groupSidebarThreadsByProject,
   sidebarFolderExpansionKeys,
+  nestSidebarSectionForks,
   buildBulkTitleRegenerationContextMenuItem,
   buildBulkUnpinContextMenuItem,
   deleteSelectedThreadEntries,
@@ -248,6 +250,7 @@ import {
 } from "./Sidebar.snooze";
 import { deriveProviderEntriesByEnvironment } from "../providerInstances";
 import { useStableCallback } from "../hooks/useStableCallback";
+import { useForkThread } from "../hooks/useForkThread";
 import {
   resolveSidebarRouteReveal,
   type SidebarRouteReveal,
@@ -503,6 +506,7 @@ function useSidebarThreads(input: {
   // Folders already separate the work, so boring mode has no Working shelf.
   const workingShelfEnabled =
     useClientSettings((s) => s.sidebarWorkingShelfEnabled) && folderGroups === null;
+  const forkDisplay = useClientSettings((s) => s.sidebarForkDisplay);
   const inboxReturnsVersion = useSyncExternalStore(
     inboxReturns.subscribe,
     inboxReturns.getSnapshot,
@@ -612,15 +616,14 @@ function useSidebarThreads(input: {
             canShowLess: showAll && hidden.length > 0,
           };
         });
+  // Range selection, sweeps and jump hints must follow the rendered (possibly nested) order.
   const orderedThreads = [
-    ...pinnedThreads,
-    ...(projectFolders === null
-      ? activeThreads
-      : projectFolders.flatMap((folder) => folder.threads)),
-    ...visibleWorkingThreads,
-    ...visibleSnoozedThreads,
-    ...renderedSettledThreads,
-  ];
+    pinnedThreads,
+    ...(projectFolders === null ? [activeThreads] : projectFolders.map((folder) => folder.threads)),
+    visibleWorkingThreads,
+    visibleSnoozedThreads,
+    renderedSettledThreads,
+  ].flatMap((list) => nestSidebarSectionForks(list, forkDisplay).map(({ thread }) => thread));
   const sectionByThreadKey = new Map<string, SidebarSection>();
   for (const [list, section] of [
     [pinnedThreads, "pinned"],
@@ -1061,6 +1064,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const newThreadContext = useHandleNewThread();
   // Row callbacks capture only the handler; the rest of the context changes with the route.
   const { handleNewThread } = newThreadContext;
+  const forkThread = useForkThread();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const clearSelection = useThreadSelectionStore((s) => s.clearSelection);
   const toggleThreadSelection = useThreadSelectionStore((s) => s.toggleThread);
@@ -1402,6 +1406,22 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     keepEmptyFolders: (group) =>
       scopedProjectGroups.length > 0 || (group.pinned && !group.archived),
   });
+  const forkDisplay = useClientSettings((s) => s.sidebarForkDisplay);
+  const hasForkRows = [...threadByKey.values()].some(
+    (thread) => thread.lineage.relationshipToParent === "fork",
+  );
+  let shellTitleByKey: Map<string, string> | null = null;
+  // Older settled parents are not streamed, so a fork can outlive its parent's shell here.
+  const resolveForkParentLabel = (thread: EnvironmentThreadShell): string | null => {
+    const parentId =
+      thread.lineage.relationshipToParent === "fork" ? thread.lineage.parentThreadId : null;
+    if (parentId === null) return null;
+    shellTitleByKey ??= new Map(threads.map((shell) => [threadShellKey(shell), shell.title]));
+    return (
+      shellTitleByKey.get(threadShellKey({ environmentId: thread.environmentId, id: parentId })) ??
+      "parent thread"
+    );
+  };
 
   const setThreadGroups = useSetThreadGroups();
   const logicalProjectKeys = new Map(
@@ -2232,10 +2252,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       list: readonly EnvironmentThreadShell[],
       section: SidebarSection,
     ): SidebarListItem[] =>
-      list.flatMap((thread): SidebarListItem[] => {
+      nestSidebarSectionForks(list, forkDisplay).flatMap(({ thread, depth }): SidebarListItem[] => {
         const key = scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
         const outline = outlines.get(key);
-        if (!outline) return [{ kind: "thread", key, section }];
+        if (!outline) return [{ kind: "thread", key, section, depth }];
         const group = outline.group.id;
         return [
           ...(outline.members[0] === thread
@@ -2253,6 +2273,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             kind: "thread",
             key,
             section,
+            depth,
             group,
             // A collapsed group keeps the open thread's row, so the user can see where they are.
             ...(outline.collapsed && key !== routeRowThreadKey ? { hidden: true } : {}),
@@ -2299,6 +2320,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         ? item.marker
         : item.section +
           ":" +
+          (item.kind === "thread" ? `${item.depth ?? 0}:` : "") +
           item.key +
           (item.kind === "thread" && item.group
             ? ":" + item.group + (item.hidden ? ":hidden" : "")
@@ -3136,6 +3158,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               isRegeneratingTitle,
               isRunning: !threadRuntimeCanArchive(thread.runtime),
               hasCompletedRun: canMarkLatestRunUnread(thread.latestRun),
+              hasRun: threadHasRun(thread),
               canShareWithGuest: appAtomRegistry.get(
                 canShareWithGuestAtom(threadRef.environmentId),
               ),
@@ -3292,6 +3315,23 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           case "rename":
             startThreadRename(threadRef, thread.title);
             return;
+          case "fork": {
+            const error = await forkThread({
+              environmentId: threadRef.environmentId,
+              sourceThreadId: thread.id,
+              sourceTitle: thread.title,
+            });
+            if (error !== null) {
+              toastManager.add(
+                stackedThreadToast({
+                  type: "error",
+                  title: "Failed to fork thread",
+                  description: error,
+                }),
+              );
+            }
+            return;
+          }
           case "share-guest":
             openGuestShareDialog(threadRef);
             return;
@@ -3533,6 +3573,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           <SidebarGroup className="z-[1]">
             <SidebarThreadHeader
               hasProjects={projectGroups.length > 0}
+              forkDisplayToggle={
+                hasForkRows
+                  ? {
+                      nested: forkDisplay === "nested",
+                      onToggle: () =>
+                        void persistClientSettingsPatch({
+                          sidebarForkDisplay: forkDisplay === "nested" ? "flat" : "nested",
+                        }),
+                    }
+                  : null
+              }
               projectScope={
                 <SidebarProjectScopeMenu
                   scopeGroups={scopeGroups}
@@ -3745,6 +3796,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     const renderThreadRow = (
                       thread: EnvironmentThreadShell,
                       section: SidebarSection,
+                      depth: number,
                       // The tree row of the project folder this row sits in.
                       folderRow?: string,
                     ) => {
@@ -3774,6 +3826,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             optimisticDrop !== null
                           }
                           thread={thread}
+                          depth={depth}
+                          forkParentLabel={resolveForkParentLabel(thread)}
                           variant={rowVariant}
                           showsModelName={outline?.differences.model}
                           lastInGroup={
@@ -3981,7 +4035,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         // Folders draw active rows in their own place below.
                         if (projectFolders !== null && item.section === "active") continue;
                         if (!item.hidden)
-                          items.push(renderThreadRow(threadByKey.get(item.key)!, item.section));
+                          items.push(
+                            renderThreadRow(
+                              threadByKey.get(item.key)!,
+                              item.section,
+                              item.depth ?? 0,
+                            ),
+                          );
                         continue;
                       }
                       if (projectFolders !== null && item.marker === "active-placeholder") {
@@ -3999,8 +4059,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               onContextMenu={handleProjectFolderContextMenu}
                             />,
                           );
-                          for (const thread of folder.threads) {
-                            items.push(renderThreadRow(thread, "active", folderRow));
+                          for (const { thread, depth } of nestSidebarSectionForks(
+                            folder.threads,
+                            forkDisplay,
+                          )) {
+                            items.push(renderThreadRow(thread, "active", depth, folderRow));
                           }
                           if (showMore || folder.canShowLess) {
                             items.push(
