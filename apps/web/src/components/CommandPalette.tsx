@@ -131,7 +131,7 @@ import {
 import { updateClientSettings, useClientSettings } from "../hooks/useSettings";
 import { useStableCallback } from "../hooks/useStableCallback";
 import { useForkThread } from "../hooks/useForkThread";
-import { threadCanFork, threadHasRun } from "./threadActionMenu.logic";
+import { providerForksWhileRunning, threadCanFork, threadHasRun } from "./threadActionMenu.logic";
 import { readLocalApi } from "../localApi";
 import { desktopLocalBackendId } from "../connection/desktopLocal";
 import { filesystemEnvironment, useFilesystemReadAccess } from "../state/filesystem";
@@ -1917,6 +1917,10 @@ function OpenCommandPaletteDialog(props: {
         !threadCanFork({
           hasRun: threadHasRun(thread),
           isRunning: !threadRuntimeCanArchive(thread.runtime),
+          forksWhileRunning: providerForksWhileRunning(
+            providersByEnvironment.get(thread.environmentId),
+            thread.providerInstanceId,
+          ),
         }),
       icon: <GitForkIcon className={ITEM_ICON_CLASS} />,
       run: async () => {

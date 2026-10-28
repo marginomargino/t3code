@@ -206,6 +206,7 @@ import {
   isThreadTriageAction,
   threadActionRequiresOperate,
   threadHasRun,
+  providerForksWhileRunning,
 } from "./threadActionMenu.logic";
 import { closeThreadPopout, isThreadPoppedOut, threadPopoutsSupported } from "../threadPopoutStore";
 import { popOutThread } from "../threadPopoutActions";
@@ -3452,6 +3453,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 isRunning: !threadRuntimeCanArchive(thread.runtime),
                 hasCompletedRun: canMarkLatestRunUnread(thread.latestRun, thread.source),
                 hasRun: threadHasRun(thread),
+                forksWhileRunning: providerForksWhileRunning(
+                  appAtomRegistry
+                    .get(environmentPresentations.providersByEnvironmentAtom)
+                    .get(thread.environmentId),
+                  thread.providerInstanceId,
+                ),
                 canShareWithGuest: appAtomRegistry.get(
                   canShareWithGuestAtom(threadRef.environmentId),
                 ),
