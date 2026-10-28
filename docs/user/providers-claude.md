@@ -49,6 +49,10 @@ Add a second Claude instance in **Settings → Providers** (or **Add Claude acco
 - **Skills**: Loaded from `<CLAUDE_CONFIG_DIR>/skills`, the project's `.claude/skills` (config dir wins on name collisions), and enabled Claude plugins (e.g. `plugin:review`). Invoke via `$`. Send `disable-model-invocation` skills one per message.
 - **MCP OAuth**: When a Claude MCP server needs sign-in, open **Settings → Tools**, select **Sign in** next to the server, approve in your browser, and paste the final redirect URL into T3 Code (**Finish sign-in**). Connectors added on `claude.ai` authenticate there instead.
 
+## Import a Claude Code session
+
+Open the command palette and choose **Import Claude session**, then enter a session ID or part of its title. Sessions of any age can be imported; the session's folder must already be a project. Importing the same session again opens the existing thread. The thread shows recent messages without tool activity, and your next message resumes the Claude Code session itself, so Claude keeps its full context.
+
 ## Claude in Chrome
 
 When the [Claude in Chrome extension](https://code.claude.com/docs/en/chrome) is installed in a common Chrome, Edge, Brave, or other Chromium browser profile on the machine that runs Claude, new Claude sessions start with Claude in Chrome on. Ask Claude to use your browser when a task needs your signed-in sites. Claude still uses T3 Code's own browser for normal preview work.
