@@ -32,6 +32,8 @@ export default defineConfig({
     exclude: [
       "**/.repos/**",
       "**/.t3/**",
+      // Claude Code places agent worktrees in .claude/worktrees inside the checkout.
+      "**/.claude/**",
       "**/node_modules/**",
       "**/dist/**",
       "**/dist-electron/**",
