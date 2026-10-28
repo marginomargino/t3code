@@ -105,6 +105,21 @@ The server automatically links open PRs matching an unsettled thread's branch. O
 
 Merging or closing a PR can settle the thread if you opened it there, checked it out there, or linked it yourself. This also applies to other PRs in the same stack. If the agent links an unrelated PR, you can track its status without its merge or closure settling the thread. While any linked PR is open, merging or closing another PR cannot settle the thread.
 
+## Fork a thread
+
+On web and desktop, choose **Fork thread** from a thread's right-click menu, the chat
+header menu, or the command palette to continue its latest finished turn in a new thread.
+It is unavailable while the thread is working. To fork from an earlier response, use the
+fork action on that message instead.
+
+A fork shows **↳** and its parent's title under its own; click it to open the parent.
+To nest forks below their parent when both are in the same section, use the tree button in
+the sidebar header (shown while a fork is listed) or **Settings → General → Show forks under
+parent**.
+
+When you merge a fork back, the parent's agent is told that the fork exists and that it can
+read the fork or ask it questions, instead of receiving a copy of its contents.
+
 ## Find and reference work
 
 - **Command palette** (`Cmd/Ctrl+K`): Searches threads across connected environments by title, branch, PR, project, and message contents (use `"exact phrase"` for exact matches). On mobile, use the thread list search (or `Cmd+K` on iPad with a keyboard).

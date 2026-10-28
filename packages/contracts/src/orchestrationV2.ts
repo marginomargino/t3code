@@ -2390,6 +2390,12 @@ function turnItemSchema<T extends Schema.DateTimeUtc | Schema.DateTimeUtcFromStr
     }),
     Schema.Struct({
       ...base,
+      type: Schema.Literal("merge_back"),
+      sourceThreadId: ThreadId,
+      sourceThreadTitle: Schema.String,
+    }),
+    Schema.Struct({
+      ...base,
       type: Schema.Literal("thread_created"),
       targetThreadId: ThreadId,
       targetRunId: Schema.NullOr(RunId),
