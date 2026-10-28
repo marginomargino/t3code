@@ -116,6 +116,18 @@ const PI_MODEL_SELECTION = { instanceId: ProviderInstanceId.make("pi"), model: "
 const nativeId = ({ source }: ReturnType<typeof candidate>) =>
   source.provider === "pi" ? source.filePath : source.providerSessionId;
 
+function claudeMatch(source: ReturnType<typeof candidate>): AgentSessionScanner.ClaudeSessionMatch {
+  return {
+    sessionId: source.source.providerSessionId,
+    title: source.thread.title,
+    cwd:
+      source.source.providerSessionId === "outside-project" ? "/elsewhere" : "/workspace/project",
+    filePath: source.source.filePath,
+    providerInstanceId: source.source.providerInstanceId,
+    mtimeMs: 2,
+  };
+}
+
 function importId(source: ReturnType<typeof candidate>) {
   return ThreadId.make(
     `import:${source.source.providerInstanceId}:${source.source.providerSessionId}`,
@@ -389,6 +401,24 @@ const makeImporter = Effect.fn(function* (
             AgentSessionScanner.AgentSessionScanner.of({
               scan: Effect.die("unused in AgentSessionImporter tests"),
               recentThreads: () => Stream.fromIterable(candidates),
+              findClaudeSessions: (query) =>
+                Effect.succeed(
+                  candidates.flatMap((entry) =>
+                    entry.source.provider === "claudeAgent" &&
+                    entry.source.providerSessionId === query &&
+                    entry._tag === "Importable"
+                      ? [claudeMatch(entry)]
+                      : [],
+                  ),
+                ),
+              readClaudeSession: (match) =>
+                Effect.succeed(
+                  candidates.find(
+                    (entry) =>
+                      entry._tag === "Importable" &&
+                      entry.source.providerSessionId === match.sessionId,
+                  ) ?? null,
+                ),
             }),
           ),
           Layer.succeed(
@@ -403,6 +433,7 @@ const makeImporter = Effect.fn(function* (
   return {
     run: importer.importRecentAgentThreads({ projectId }),
     importNativeHistory: importer.importNativeHistory,
+    importer,
     published,
   };
 });
@@ -1077,5 +1108,42 @@ it.effect("imports under a policy ceiling in the project's default, kept under t
     expect(Option.getOrThrow(yield* runtimes.getByThreadId({ threadId })).runtimeMode).toBe(
       "auto-accept-edits",
     );
+  }).pipe(Effect.scoped, Effect.provide(persistence)),
+);
+it.effect("imports one Claude session into its folder's project once", () =>
+  Effect.gen(function* () {
+    const projections = yield* ProjectionStore.ProjectionStoreV2;
+    const session = candidate(
+      CLAUDE_MODEL_SELECTION,
+      "6c1f4f0e-8d0b-4c55-9d1e-6a8f2f3b9a10",
+      "claudeAgent",
+    );
+    const owned = candidate(
+      CLAUDE_MODEL_SELECTION,
+      "0a7c5e2b-5b8e-4f6e-8d38-1c3a4b5d6e7f",
+      "claudeAgent",
+    );
+    const outside = candidate(CLAUDE_MODEL_SELECTION, "outside-project", "claudeAgent");
+    yield* seedOwner(owned);
+    const { importer, published } = yield* makeImporter([session, owned, outside]);
+    const sessionId = session.source.providerSessionId;
+
+    const first = yield* importer.importClaudeSession({ sessionId });
+    expect(first).toEqual({ threadId: importId(session), projectId });
+    const records = yield* projections.getThreadRecords(first.threadId, ["messages"]);
+    expect(records.messages.map((message) => message.text)).toEqual(["Fix it", "Fixed"]);
+    const publishedAfterFirst = published.length;
+    expect(yield* importer.importClaudeSession({ sessionId })).toEqual(first);
+    expect(published).toHaveLength(publishedAfterFirst);
+
+    const errors = yield* Effect.forEach(
+      ["missing-session", owned.source.providerSessionId, "outside-project"],
+      (id) => Effect.flip(importer.importClaudeSession({ sessionId: id })),
+    );
+    expect(errors.map((error) => error._tag)).toEqual([
+      "ClaudeSessionNotFoundError",
+      "ClaudeSessionInUseError",
+      "ClaudeSessionProjectNotFoundError",
+    ]);
   }).pipe(Effect.scoped, Effect.provide(persistence)),
 );
