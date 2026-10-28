@@ -1,3 +1,9 @@
+import {
+  ClaudeSessionImportInput,
+  ClaudeSessionImportResult,
+  ClaudeSessionSearchInput,
+  ClaudeSessionSearchResult,
+} from "@t3tools/contracts/agentSessions";
 import { McpAttachmentInput } from "../attachment/input.ts";
 import {
   GitRefName,
@@ -50,6 +56,7 @@ import * as Struct from "effect/Struct";
 import * as McpSchema from "effect/ai/McpSchema";
 import * as Tool from "effect/ai/Tool";
 import * as Toolkit from "effect/ai/Toolkit";
+import * as AgentSessionImporter from "../../../project/AgentSessionImporter.ts";
 import * as ProjectService from "../../../project/ProjectService.ts";
 import * as ProjectCloneTracker from "../../../project/ProjectCloneTracker.ts";
 import * as ManagedProjectFolders from "../../../project/ManagedProjectFolders.ts";
@@ -297,6 +304,31 @@ const ThreadImportTool = Tool.make("t3_thread_import", {
   // A linked environment's handoff calls this; nothing else is offered it.
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.linkedCallersOnly);
 
+const ClaudeSessionSearchTool = Tool.make("t3_claude_session_search", {
+  ...shared,
+  description:
+    "Find Claude Code sessions by ID or title text. Null `projectId`: `t3_project_create` its `cwd` before import.",
+  parameters: Schema.Struct({
+    environmentId: OrchestratorMcpEnvironmentTarget,
+    ...ClaudeSessionSearchInput.fields,
+  }),
+  success: ClaudeSessionSearchResult,
+  dependencies: [...shared.dependencies, AgentSessionImporter.AgentSessionImporter],
+})
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.Destructive, false);
+const ClaudeSessionImportTool = Tool.make("t3_claude_session_import", {
+  ...shared,
+  description:
+    "Import a Claude Code session as a thread that resumes it; repeats return the same thread. Mention it with its `link`.",
+  parameters: Schema.Struct({
+    environmentId: OrchestratorMcpEnvironmentTarget,
+    ...ClaudeSessionImportInput.fields,
+  }),
+  success: Schema.Struct({ ...ClaudeSessionImportResult.fields, link: Schema.String }),
+  dependencies: [...shared.dependencies, AgentSessionImporter.AgentSessionImporter],
+}).annotate(Tool.Destructive, false);
+
 export const ProjectToolkit = Toolkit.make(
   ThreadLaunchTool,
   ThreadImportTool,
@@ -306,4 +338,6 @@ export const ProjectToolkit = Toolkit.make(
   ProjectUpdateTool,
   ProjectDeleteTool,
   ProjectCloneTool,
+  ClaudeSessionSearchTool,
+  ClaudeSessionImportTool,
 );
