@@ -435,6 +435,15 @@ const startFailureMessage = (error: Error): string => {
   );
 };
 
+const forkParentNote = (threadId: ThreadId, title: string | null): string =>
+  [
+    "<t3_fork_parent>",
+    ...(title === null ? [] : [`title: ${title}`]),
+    `threadId: ${threadId}`,
+    "This conversation is a fork of that thread: it continues the parent's history from the fork point, and the parent may still be active. Read the parent with t3_thread_read(threadId); message it with t3_thread_send(threadId) to report back or coordinate when the user asks or the work calls for it.",
+    "</t3_fork_parent>",
+  ].join("\n");
+
 export interface ProviderTurnStartServiceV2Shape {
   readonly start: (input: {
     readonly threadId: ThreadId;
@@ -1927,11 +1936,32 @@ export const layer: Layer.Layer<
         manualResume,
         session,
       }).pipe(Effect.provideService(ProjectionStore.ProjectionStoreV2, projectionStore));
+      const forkTransfer =
+        goalCommand || slashCommand || isProviderCommand(providerMessage)
+          ? undefined
+          : projection.contextTransfers.find(
+              (transfer) =>
+                transfer.type === "fork" &&
+                transfer.targetThreadId === input.threadId &&
+                transfer.targetRunId === run.id,
+            );
+      // A deleted parent must not block the fork's turn; the note just loses its title.
+      const forkParentTitle =
+        forkTransfer === undefined
+          ? null
+          : yield* projectionStore.getThreadRecords(forkTransfer.sourceThreadId, []).pipe(
+              Effect.map(({ thread }) => thread.title),
+              Effect.orElseSucceed(() => null),
+            );
+      const forkedText =
+        forkTransfer === undefined
+          ? promptText
+          : `${promptText}\n\n${forkParentNote(forkTransfer.sourceThreadId, forkParentTitle)}`;
       // Part of the user text, so every way a turn starts carries it, after the user's own words.
       const userText =
         run.outputSchema === undefined || goalCommand || isProviderCommand(providerMessage)
-          ? promptText
-          : `${promptText}\n\n${outputInstructions(run.outputSchema)}`;
+          ? forkedText
+          : `${forkedText}\n\n${outputInstructions(run.outputSchema)}`;
       // A scheduled side session can leave the last visible answer outside the conversation we resume.
       // An undelivered send stays in the retry handoff until a prompt reaches the provider.
       const earlierRuns = projection.runs.filter((source) => source.ordinal < followUp.ordinal);
