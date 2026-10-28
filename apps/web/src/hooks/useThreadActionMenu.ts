@@ -30,6 +30,7 @@ import {
   canMarkLatestRunUnread,
   isThreadTriageAction,
   threadActionRequiresOperate,
+  providerForksWhileRunning,
   threadHasRun,
   type ThreadActionMenuId,
 } from "../components/threadActionMenu.logic";
@@ -50,7 +51,7 @@ import {
   readThreadShell,
   useProjects,
 } from "../state/entities";
-import { usePrimaryEnvironmentId } from "../state/environments";
+import { useEnvironmentProviders, usePrimaryEnvironmentId } from "../state/environments";
 import { readLocalApi } from "../localApi";
 import { settleAndAdvance, snoozeAndAdvance } from "../settleAndAdvance";
 import { configuredHostedAppUrl } from "../hostedPairing";
@@ -132,6 +133,7 @@ export function useThreadActionMenu(input: {
     onError: (error) => failureToast(m(msg("Failed to copy thread ID")), error),
   });
 
+  const providersByEnvironment = useEnvironmentProviders();
   /** The thread's menu as of now, and a runner for its actions. Null until the thread loads. */
   const readMenu = () => {
     if (threadRef === null) return null;
@@ -166,6 +168,10 @@ export function useThreadActionMenu(input: {
       isRunning: !threadRuntimeCanArchive(thread.runtime),
       hasCompletedRun: canMarkLatestRunUnread(thread.latestRun),
       hasRun: threadHasRun(thread),
+      forksWhileRunning: providerForksWhileRunning(
+        providersByEnvironment.get(threadRef.environmentId),
+        thread.providerInstanceId,
+      ),
       supports,
       snoozePresets,
       canShareWithGuest,
