@@ -503,6 +503,8 @@ function useSidebarThreads(input: {
   // Folders already separate the work, so boring mode has no Working shelf.
   const workingShelfEnabled =
     useClientSettings((s) => s.sidebarWorkingShelfEnabled) && folderGroups === null;
+  // Fork: Active rises on recent activity even without the Working shelf.
+  const activeTimeOrdered = folderGroups === null;
   const inboxReturnsVersion = useSyncExternalStore(
     inboxReturns.subscribe,
     inboxReturns.getSnapshot,
@@ -685,7 +687,7 @@ function useSidebarThreads(input: {
       ...[
         ...activeSortKeys(
           activeThreads,
-          workingShelfEnabled ? inboxActiveOrder(partition.inboxReturnAt) : undefined,
+          activeTimeOrdered ? inboxActiveOrder(partition.inboxReturnAt) : undefined,
           partition.visibleThreads,
         ),
       ].map(([thread, key]) => [threadShellKey(thread), key] as const),
@@ -715,6 +717,7 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
     settlementEnvironmentIds: serverConfigs,
     workingShelfEnabled,
     sortActiveBySend,
+    sortActiveByReturn: true,
     isWorking: inboxObservation.isWorking,
     inboxReturnAt: inboxObservation.returnedAt,
     overrideThread:
