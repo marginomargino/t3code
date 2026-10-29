@@ -3,7 +3,11 @@ import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { createMemoryStorage } from "./lib/storage";
-import { selectThreadTerminalUiState, useTerminalUiStateStore } from "./terminalUiStateStore";
+import {
+  agentTerminalIdsClosedOnServer,
+  selectThreadTerminalUiState,
+  useTerminalUiStateStore,
+} from "./terminalUiStateStore";
 import { DEFAULT_THREAD_TERMINAL_ID } from "./types";
 
 const THREAD_ID = ThreadId.make("thread-1");
@@ -205,4 +209,31 @@ describe("terminalUiStateStore actions", () => {
       }
     },
   );
+
+  it("drops a server-closed tab and shows the id again when the server reopens it", () => {
+    const store = useTerminalUiStateStore.getState();
+    const terminalIds = () =>
+      selectThreadTerminalUiState(
+        useTerminalUiStateStore.getState().terminalUiStateByThreadKey,
+        THREAD_REF,
+      ).terminalIds;
+    store.reconcileTerminalIds(THREAD_REF, ["term-1", "agent-server"]);
+    store.closeTerminal(THREAD_REF, "agent-server");
+
+    store.forgetServerClosedTerminals(THREAD_REF, ["agent-server"]);
+    store.reconcileTerminalIds(THREAD_REF, ["term-1", "agent-server"]);
+    expect(terminalIds()).toEqual(["term-1", "agent-server"]);
+
+    store.forgetServerClosedTerminals(THREAD_REF, ["agent-server"]);
+    expect(terminalIds()).toEqual(["term-1"]);
+  });
+
+  it("infers a server close only for agent tabs, which a server restart does not reattach", () => {
+    expect(
+      agentTerminalIdsClosedOnServer(
+        new Set(["term-1", "setup-setup", "agent-server", "agent-watch"]),
+        new Set(["agent-watch"]),
+      ),
+    ).toEqual(["agent-server"]);
+  });
 });
