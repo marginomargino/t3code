@@ -465,7 +465,7 @@ function deriveSidebarReorderKeys(input: {
   readonly threads: readonly EnvironmentThreadShell[];
   readonly activeThreads: readonly EnvironmentThreadShell[];
   readonly visibleThreads: readonly EnvironmentThreadShell[];
-  readonly workingShelfEnabled: boolean;
+  readonly activeTimeOrdered: boolean;
   readonly inboxReturnAt: (thread: EnvironmentThreadShell) => number | undefined;
   readonly draggableThreadKeys: ReadonlySet<string>;
   readonly threadByKey: ReadonlyMap<string, EnvironmentThreadShell>;
@@ -486,7 +486,7 @@ function deriveSidebarReorderKeys(input: {
   );
   for (const [thread, key] of activeSortKeys(
     input.activeThreads,
-    input.workingShelfEnabled ? inboxActiveOrder(input.inboxReturnAt) : undefined,
+    input.activeTimeOrdered ? inboxActiveOrder(input.inboxReturnAt) : undefined,
     input.visibleThreads,
   )) {
     activeKeysById.set(threadShellKey(thread), key);
@@ -565,6 +565,8 @@ function useSidebarThreads(input: {
   // Folders already separate the work, so boring mode has no Working shelf.
   const workingShelfEnabled =
     useClientSettings((s) => s.sidebarWorkingShelfEnabled) && folderGroups === null;
+  // Fork: Active rises on recent activity even without the Working shelf.
+  const activeTimeOrdered = folderGroups === null;
   const inboxReturnsVersion = useSyncExternalStore(
     inboxReturns.subscribe,
     inboxReturns.getSnapshot,
@@ -697,7 +699,7 @@ function useSidebarThreads(input: {
   }
   return {
     ...partition,
-    workingShelfEnabled,
+    activeTimeOrdered,
     threads,
     searchableThreads:
       optimisticDrop === null
@@ -769,6 +771,7 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
     delegatedUnderParent,
     workingShelfEnabled,
     sortActiveBySend,
+    sortActiveByReturn: true,
     isWorking: inboxObservation.isWorking,
     inboxReturnAt: inboxObservation.returnedAt,
     sortSettled,
@@ -1469,7 +1472,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     settledThreads,
     visibleThreads,
     inboxReturnAt,
-    workingShelfEnabled,
+    activeTimeOrdered,
     snoozeNow,
     searchableThreads,
     settledVisibleCount,
@@ -2657,7 +2660,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     threads: listedThreads,
     activeThreads,
     visibleThreads,
-    workingShelfEnabled,
+    activeTimeOrdered,
     inboxReturnAt,
     draggableThreadKeys,
     threadByKey,
