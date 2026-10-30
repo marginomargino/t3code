@@ -19,6 +19,9 @@ import { runOutcome } from "./RestartBackgroundNote.ts";
 // that a cold re-read is cheap, so compacting mostly loses context for little
 // saving.
 const MIN_CONTEXT_TOKENS = COMPACTION_SUGGESTION_MIN_TOKENS;
+// Only compact a context that is nearly full, so an idle spell does not trade
+// detail for a cache saving while plenty of room is left.
+const MIN_CONTEXT_FILL = 0.85;
 // Start this long before the cache expires: enough for the session to resume
 // and send the compaction while the cache is still warm.
 const LEAD_MS = 2 * 60_000;
@@ -152,7 +155,14 @@ export function idleCompactionWindow(
   )
     return null;
   const usage = latestTokenUsage(providerTurns, providerThread.id);
-  if ((usage?.usedTokens ?? 0) < MIN_CONTEXT_TOKENS) return null;
+  const contextWindow = usage?.autoCompactThreshold ?? usage?.maxTokens;
+  if (
+    usage === undefined ||
+    usage.usedTokens < MIN_CONTEXT_TOKENS ||
+    !contextWindow ||
+    usage.usedTokens < contextWindow * MIN_CONTEXT_FILL
+  )
+    return null;
   const endMs = promptCacheEndMs(usage);
   if (endMs === null || nowMs >= endMs) return null;
   return {
