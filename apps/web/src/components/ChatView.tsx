@@ -117,6 +117,7 @@ import {
   type ThreadContextRecord,
   type ThreadId,
   ProviderInteractionMode,
+  compactsOnReturn,
   resolveIdleCompaction,
   RuntimeMode,
 } from "@t3tools/contracts";
@@ -3065,10 +3066,12 @@ export default function ChatView(props: ChatViewProps) {
     activeContextWindow &&
     pendingHandoff === null &&
     !freshSessionPending &&
-    resolveIdleCompaction(
-      settings,
-      activeProviderInstanceId ?? ProviderInstanceId.make("claudeAgent"),
-    ) !== "off" &&
+    compactsOnReturn(
+      resolveIdleCompaction(
+        settings,
+        activeProviderInstanceId ?? ProviderInstanceId.make("claudeAgent"),
+      ),
+    ) &&
     !resumeCompactionPermanentlyDismissed &&
     !nativeResumeCompactionDismissed &&
     !compactDisabled &&
