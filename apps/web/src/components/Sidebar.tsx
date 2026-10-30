@@ -624,7 +624,9 @@ function useSidebarThreads(input: {
     visibleWorkingThreads,
     visibleSnoozedThreads,
     renderedSettledThreads,
-  ].flatMap((list) => nestSidebarSectionForks(list, forkDisplay).map(({ thread }) => thread));
+  ].flatMap((list) =>
+    nestSidebarSectionForks(list, forkDisplay, list === pinnedThreads).map(({ thread }) => thread),
+  );
   const sectionByThreadKey = new Map<string, SidebarSection>();
   for (const [list, section] of [
     [pinnedThreads, "pinned"],
@@ -2253,34 +2255,36 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       list: readonly EnvironmentThreadShell[],
       section: SidebarSection,
     ): SidebarListItem[] =>
-      nestSidebarSectionForks(list, forkDisplay).flatMap(({ thread, depth }): SidebarListItem[] => {
-        const key = scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
-        const outline = outlines.get(key);
-        if (!outline) return [{ kind: "thread", key, section, depth }];
-        const group = outline.group.id;
-        return [
-          ...(outline.members[0] === thread
-            ? [
-                {
-                  kind: "group" as const,
-                  key: outline.id,
-                  section,
-                  group,
-                  ...(outline.collapsed ? { collapsed: true as const } : {}),
-                },
-              ]
-            : []),
-          {
-            kind: "thread",
-            key,
-            section,
-            depth,
-            group,
-            // A collapsed group keeps the open thread's row, so the user can see where they are.
-            ...(outline.collapsed && key !== routeRowThreadKey ? { hidden: true } : {}),
-          },
-        ];
-      });
+      nestSidebarSectionForks(list, forkDisplay, section === "pinned").flatMap(
+        ({ thread, depth }): SidebarListItem[] => {
+          const key = scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
+          const outline = outlines.get(key);
+          if (!outline) return [{ kind: "thread", key, section, depth }];
+          const group = outline.group.id;
+          return [
+            ...(outline.members[0] === thread
+              ? [
+                  {
+                    kind: "group" as const,
+                    key: outline.id,
+                    section,
+                    group,
+                    ...(outline.collapsed ? { collapsed: true as const } : {}),
+                  },
+                ]
+              : []),
+            {
+              kind: "thread",
+              key,
+              section,
+              depth,
+              group,
+              // A collapsed group keeps the open thread's row, so the user can see where they are.
+              ...(outline.collapsed && key !== routeRowThreadKey ? { hidden: true } : {}),
+            },
+          ];
+        },
+      );
     // Boring mode keeps a pinned open project or one the user filtered to, so it can start a thread.
     if (
       !hasProjectFolders &&
