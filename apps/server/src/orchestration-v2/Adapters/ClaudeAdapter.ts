@@ -288,6 +288,8 @@ import {
   T3_CODE_BROWSER_TOOL_INSTRUCTIONS,
   T3_CODE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH,
   t3CodeOrchestrationInstructions,
+  t3ForkParentInstructions,
+  type T3ForkLineage,
 } from "@t3tools/provider-core/server/orchestrationInstructions";
 import { buildRuntimeInstructions } from "@t3tools/provider-core/server/runtimeInstructions";
 import {
@@ -3139,6 +3141,7 @@ export function makeClaudeQueryOptions(input: {
   /** The thread's T3 MCP session holds the `device` capability. */
   readonly deviceToolsAvailable?: boolean;
   readonly homeWidgetsAvailable?: boolean;
+  readonly fork?: T3ForkLineage;
   readonly tools?: ClaudeAgentSdkQueryTools;
   readonly allowedTools?: ReadonlyArray<string>;
   readonly disallowedTools?: ReadonlyArray<string>;
@@ -3323,7 +3326,8 @@ export function makeClaudeQueryOptions(input: {
               (browserInstructions ? `\n${CLAUDE_BROWSER_INSTRUCTIONS}\n` : "") +
               (deviceInstructions
                 ? `\n${T3_CODE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH}\n`
-                : "")),
+                : "") +
+              (input.fork === undefined ? "" : `\n${t3ForkParentInstructions(input.fork)}\n`)),
         ...launchAppendSystemPrompt,
       ].join("\n\n"),
     },
@@ -17605,6 +17609,9 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
               yield* Effect.serviceOption(FeatureFlags.FeatureFlags),
               (flags) => flags.homeWidgets,
             ),
+            ...(turnInput.forkParent === undefined
+              ? {}
+              : { fork: { threadId: turnInput.threadId, parent: turnInput.forkParent } }),
             permissionMode: queryPolicy.permissionMode,
             ...(queryPolicy.allowDangerouslySkipPermissions === undefined
               ? {}
