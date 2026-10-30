@@ -150,6 +150,10 @@ import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
 import { codexAudioExtensions, isCodexAudio } from "../../provider/CodexAudio.ts";
 import { buildCodexAdditionalContext } from "../../provider/CodexDeveloperInstructions.ts";
 import {
+  t3ForkParentInstructions,
+  type T3ForkLineage,
+} from "@t3tools/provider-core/server/orchestrationInstructions";
+import {
   describeMcpElicitation,
   persistableCodexMcpTool,
   toMcpElicitationResponse,
@@ -979,6 +983,7 @@ export const buildCodexTurnStartParams = Effect.fn("CodexAdapter.buildCodexTurnS
     readonly deviceToolsAvailable?: boolean;
     readonly homeWidgetsAvailable?: boolean;
     readonly subscriptionSharing?: boolean;
+    readonly fork?: T3ForkLineage;
     readonly appContext?: ProviderAdapter.ProviderAdapterTurnInput["appContext"];
     /** Set only for a model that offers Cyber Access; custom models never do. */
     readonly cyberAccess?: { readonly defaultProgram: string | undefined } | undefined;
@@ -1013,19 +1018,29 @@ export const buildCodexTurnStartParams = Effect.fn("CodexAdapter.buildCodexTurnS
     );
     const t3Context =
       input.hasT3Mcp === true
-        ? buildCodexAdditionalContext(
-            {
-              model: input.modelSelection.model,
-              reasoningEffort: effort ?? undefined,
-              agentFeedback: input.agentFeedback ?? "off",
-            },
-            {
-              browser: input.browserToolsAvailable ?? true,
-              device: input.deviceToolsAvailable ?? false,
-              nativeSubagents: input.subscriptionSharing !== true,
-              homeWidgets: input.homeWidgetsAvailable === true,
-            },
-          )
+        ? {
+            ...buildCodexAdditionalContext(
+              {
+                model: input.modelSelection.model,
+                reasoningEffort: effort ?? undefined,
+                agentFeedback: input.agentFeedback ?? "off",
+              },
+              {
+                browser: input.browserToolsAvailable ?? true,
+                device: input.deviceToolsAvailable ?? false,
+                nativeSubagents: input.subscriptionSharing !== true,
+                homeWidgets: input.homeWidgetsAvailable === true,
+              },
+            ),
+            ...(input.fork === undefined
+              ? {}
+              : {
+                  t3_code_fork_parent: {
+                    kind: "application" as const,
+                    value: t3ForkParentInstructions(input.fork),
+                  },
+                }),
+          }
         : undefined;
     // Its own entry, so the folder list reaches the model without T3 Code's MCP tools too.
     const workspaceInstructions = buildWorkspaceInstructions(input.runtimePolicy);
@@ -9070,6 +9085,9 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                 (flags) => flags.homeWidgets,
               ),
               subscriptionSharing: adapterOptions.resolveRuntime !== undefined,
+              ...(turnInput.forkParent === undefined
+                ? {}
+                : { fork: { threadId: turnInput.threadId, parent: turnInput.forkParent } }),
               ...(turnInput.appContext === undefined ? {} : { appContext: turnInput.appContext }),
               ...(configuredReasoningSummary === undefined ? {} : { configuredReasoningSummary }),
             });
