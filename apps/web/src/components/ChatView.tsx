@@ -157,11 +157,13 @@ import {
 import {
   getUserQueuedThreadRuns,
   hasPendingMergeBack,
+  resolveLatestMergeBackRun,
   threadCanSteer,
   threadSupportsProviderHandoff,
 } from "@t3tools/client-runtime/state/thread-workflows";
 import { canContinueConversation, resolvePendingHandoff } from "@t3tools/client-runtime/handoff";
 import { PendingMergeBackRow } from "./chat/V2LifecycleRow";
+import { useFinalizeFork } from "./chat/useFinalizeFork";
 import {
   codexFeedbackMessage,
   isCompleteTurnItemRow,
@@ -3580,6 +3582,21 @@ export default function ChatView(props: ChatViewProps) {
   );
   const openSurfaceInMainView = useOpenSurfaceInMainView(activeThreadRef);
   const sendSideChatStable = useStableCallback(sideChat.open);
+  const { canFinalize, finalizeFork } = useFinalizeFork(environmentId);
+  const finalizeForkRunId =
+    canFinalize &&
+    serverProjection !== null &&
+    activeThread?.lineage.relationshipToParent === "fork"
+      ? (resolveLatestMergeBackRun(serverProjection)?.id ?? null)
+      : null;
+  const finalizeForkThreadId = activeThread?.id ?? null;
+  const onFinalizeForkStable = useStableCallback(() =>
+    finalizeForkThreadId === null ? Promise.resolve() : finalizeFork(finalizeForkThreadId),
+  );
+  const finalizeForkAction =
+    finalizeForkRunId === null
+      ? null
+      : { runId: finalizeForkRunId, onFinalize: onFinalizeForkStable };
   const { onConfirmRevertStable, onForkFromRunStable, onRevertTimelineTurnStable } =
     useTimelineRewind({
       environmentId,
@@ -4416,6 +4433,7 @@ export default function ChatView(props: ChatViewProps) {
                   announceTurnStatus={!isProviderSubagent}
                   onOpenToolDiff={parentPanel?.openToolDiff ?? onOpenToolDiffStable}
                   {...(canForkInView ? { onForkFromRun: onForkFromRunStable } : {})}
+                  {...(embedded ? {} : { finalizeFork: finalizeForkAction })}
                   onOpenThread={onOpenRelatedThreadStable}
                   subagentRequests={subagentRequests}
                   parentThreadLink={timelineOriginLink}

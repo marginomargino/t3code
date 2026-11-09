@@ -77,7 +77,7 @@ type ForkMergeHandoffInput = {
   readonly createdAt: DateTime.Utc;
 } & (
   | { readonly deltaItems: ReadonlyArray<OrchestrationV2TurnItem> }
-  | { readonly sourceThreadTitle: string }
+  | { readonly sourceThreadTitle: string; readonly finalReply?: OrchestrationV2TurnItem }
 );
 
 export interface ContextHandoffServiceV2Shape {
@@ -89,7 +89,9 @@ export interface ContextHandoffServiceV2Shape {
     readonly items: ReadonlyArray<OrchestrationV2TurnItem>;
     readonly createdAt: DateTime.Utc;
   }) => Effect.Effect<OrchestrationV2ContextHandoff, ContextHandoffServiceV2Error>;
-  readonly prepareForkDelta: (input: ForkMergeHandoffInput) => Effect.Effect<OrchestrationV2ContextHandoff, ContextHandoffServiceV2Error>;
+  readonly prepareForkDelta: (
+    input: ForkMergeHandoffInput,
+  ) => Effect.Effect<OrchestrationV2ContextHandoff, ContextHandoffServiceV2Error>;
   readonly prepareProviderHandoff: (input: {
     readonly threadId: ThreadId;
     readonly targetRunId: RunId;
@@ -306,6 +308,7 @@ function makeForkDeltaSummary(input: {
 function makeForkMergePointer(input: {
   readonly sourceThreadId: ThreadId;
   readonly sourceThreadTitle: string;
+  readonly hasFinalReply: boolean;
 }): string {
   // Delivery replaces oversized coverage with a generic note, which would drop the fork id.
   const title =
@@ -314,7 +317,9 @@ function makeForkMergePointer(input: {
       : input.sourceThreadTitle;
   return [
     `Fork "${title}" (thread ${input.sourceThreadId}) was merged back into this thread.`,
-    "Its messages are not included here. When relevant, read the fork with the t3_thread_read tool or ask it with the t3_thread_send tool using that thread id.",
+    input.hasFinalReply
+      ? "Only its final reply is included below. When relevant, read the fork with the t3_thread_read tool or ask it with the t3_thread_send tool using that thread id."
+      : "Its messages are not included here. When relevant, read the fork with the t3_thread_read tool or ask it with the t3_thread_send tool using that thread id.",
   ].join("\n");
 }
 
@@ -750,10 +755,16 @@ const makeContextHandoffService = Effect.fn("orchestrationV2.ContextHandoffServi
               },
             };
           }
-          const pointer = makeForkMergePointer(input);
+          const finalReply =
+            input.finalReply === undefined ? null : historicalMessage(input.finalReply);
+          const pointer = makeForkMergePointer({ ...input, hasFinalReply: finalReply !== null });
           return {
             summaryText: pointer,
-            history: { messages: [], coverage: pointer, omittedItems: 0 },
+            history: {
+              messages: finalReply === null ? [] : [finalReply],
+              coverage: pointer,
+              omittedItems: 0,
+            },
           };
         })();
         return {
