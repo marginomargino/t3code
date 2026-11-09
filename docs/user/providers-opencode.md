@@ -18,6 +18,7 @@ T3 Code detects your installed version automatically. OpenCode 1.x has **Limited
 
 ## Compaction, approvals, and catalog refresh
 
+- **Plan mode**: Uses OpenCode's `plan` agent.
 - **Compaction**: Send `/compact` manually, or configure `compaction` (`auto`, `buffer`, `keep.tokens`) in `opencode.json` on OpenCode 2.
 - **Background compaction**: Turn on **Settings → Labs → Background compaction** to prepare a summary before the context fills up. Preparing a summary uses tokens even if you never need it.
   - On OpenCode 1.x, T3 Code prepares the summary in a copy of the session.
