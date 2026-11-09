@@ -62,6 +62,7 @@ import { buildPhysicalToLogicalProjectKeyMap } from "../sidebarProjectGrouping";
 import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
 import { useCopyToClipboard } from "./useCopyToClipboard";
 import { useNewThreadHandler } from "./useHandleNewThread";
+import { useRestartAgentSession } from "./useRestartAgentSession";
 import { useClientSettings } from "./useSettings";
 import { canTurnThreadIntoProject, useThreadActions } from "./useThreadActions";
 
@@ -111,6 +112,7 @@ export function useThreadActionMenu(input: {
     reportFailure: false,
   });
   const handleNewThread = useNewThreadHandler();
+  const restartAgentSession = useRestartAgentSession();
   const confirmThreadDelete = useClientSettings((s) => s.confirmThreadDelete);
   const confirmThreadArchive = useClientSettings((s) => s.confirmThreadArchive);
   const timestampFormat = useClientSettings((s) => s.timestampFormat);
@@ -308,6 +310,13 @@ export function useThreadActionMenu(input: {
           return;
         case "continue-elsewhere":
           openThreadHandoffDialog(threadRef);
+          return;
+        case "restart-session":
+          try {
+            await restartAgentSession(threadRef);
+          } catch (error) {
+            failureToast("Failed to restart agent session", error);
+          }
           return;
         case "share-guest":
           openGuestShareDialog(threadRef);
