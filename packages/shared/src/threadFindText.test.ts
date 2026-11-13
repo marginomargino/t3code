@@ -68,6 +68,18 @@ it("tells apart same-named files cited in a footnote's continuation paragraph", 
   ]);
 });
 
+it("keeps single line breaks in streaming and final assistant prose", () => {
+  for (const streaming of [true, false]) {
+    expect(
+      searchableMessageSegments({
+        role: "assistant",
+        text: "Stay healthy 🌱\nMarc",
+        streaming,
+      })?.map((segment) => segment.trim()),
+    ).toEqual(["Stay healthy 🌱", "Marc"]);
+  }
+});
+
 it("searches displayed prose and file-chip labels without hidden paths", () => {
   expect(
     assistantSegments("[important description](/tmp/actual.ts). `/tmp/inline-example.ts:42`"),
