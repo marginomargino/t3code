@@ -1663,6 +1663,7 @@ function AssistantMarkdownBlocks(props: {
           : undefined,
         ...props.linkHandlers,
         renderImage: props.renderImage,
+        preserveSoftBreaks: true,
       };
       return props.readAloud ? (
         <ReadAloudMarkdownText
