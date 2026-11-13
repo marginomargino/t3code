@@ -531,8 +531,11 @@ function serializeChildren(node: Node, inTableCell = false, following = ""): str
   }
 
   let out = "";
+  let afterBreak = false;
   for (const child of node.childNodes) {
-    const next = parts.pop()!;
+    const text = parts.pop()!;
+    // Rendered Markdown keeps the source newline after a <br>, which the browser hides.
+    const next = afterBreak && child.nodeType === Node.TEXT_NODE ? text.replace(/^\n/, "") : text;
     if (next && out && !out.endsWith("\n") && startsLine(child)) out += "\n\n";
     // Text ending in an unescaped `!` would turn a following link into an image.
     if ((next.startsWith("[") || next.startsWith(`${CODE_BOUNDARY}[`)) && out.endsWith("!")) {
@@ -541,6 +544,7 @@ function serializeChildren(node: Node, inTableCell = false, following = ""): str
       if (backslashes % 2 === 0) out = out.slice(0, -1) + "\\!";
     }
     out += next;
+    afterBreak = child.nodeType === Node.ELEMENT_NODE && (child as Element).tagName === "BR";
   }
   return out;
 }
