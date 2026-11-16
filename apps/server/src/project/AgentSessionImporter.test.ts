@@ -118,7 +118,7 @@ const nativeId = ({ source }: ReturnType<typeof candidate>) =>
   source.provider === "pi" ? source.filePath : source.providerSessionId;
 
 function claudeMatch(
-  source: ReturnType<typeof candidate>,
+  source: Extract<AgentSessionScanner.AgentSessionRecentThread, { _tag: "Importable" }>,
   workspaceRoot: string,
 ): AgentSessionScanner.ClaudeSessionMatch {
   return {
@@ -413,9 +413,9 @@ const makeImporter = Effect.fn(function* (
               findClaudeSessions: (query) =>
                 Effect.succeed(
                   candidates.flatMap((entry) =>
+                    entry._tag === "Importable" &&
                     entry.source.provider === "claudeAgent" &&
-                    entry.source.providerSessionId === query.toLowerCase() &&
-                    entry._tag === "Importable"
+                    entry.source.providerSessionId === query.toLowerCase()
                       ? [claudeMatch(entry, workspaceRoot)]
                       : [],
                   ),
