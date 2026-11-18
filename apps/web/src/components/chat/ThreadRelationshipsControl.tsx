@@ -832,8 +832,8 @@ export function ThreadRelationshipsPanel(props: {
     }
     toastManager.add({
       type: "info",
-      title: "Merged back",
-      description: "The fork reaches this thread with your next message here.",
+      title: gt("Merged back"),
+      description: gt("The fork reaches this thread with your next message here."),
     });
     openThread(mergeTargetThreadId);
   };
