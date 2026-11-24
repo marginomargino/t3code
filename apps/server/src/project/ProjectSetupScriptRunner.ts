@@ -450,7 +450,8 @@ export const makeTerminalCommandStarter = Effect.gen(function* () {
       Effect.ensuring(Effect.sync(() => readiness.unsubscribe())),
       Effect.forkIn(serviceScope),
     );
-    return { writer, shellPid };
+    // A writer interrupted before it starts skips its ensuring, so callers can unsubscribe directly.
+    return { writer, shellPid, unsubscribe: () => readiness.unsubscribe() };
   });
 
   return { start };
@@ -707,7 +708,7 @@ export const make = Effect.gen(function* () {
             onOutputLine: observe.onOutputLine,
           })
         : undefined;
-    const { writer: commandWriter, shellPid } = yield* startInTerminal({
+    const started = yield* startInTerminal({
       threadId: input.threadId,
       terminalId,
       stopOnSettle: script.stopOnSettle ?? false,
@@ -760,26 +761,27 @@ export const make = Effect.gen(function* () {
 
     const completion = observed?.completion.pipe(
       Effect.onInterrupt(() =>
-        Fiber.interrupt(commandWriter).pipe(
+        Fiber.interrupt(started.writer).pipe(
+          Effect.andThen(Effect.sync(() => started.unsubscribe())),
           Effect.andThen(
-            shellPid === null
+            started.shellPid === null
               ? Effect.void
               : terminalManager.close({
                   threadId: input.threadId,
                   terminalId,
-                  expectedPid: shellPid,
+                  expectedPid: started.shellPid,
                 }),
           ),
           Effect.ignore,
         ),
       ),
       Effect.tap(({ exitCode }) => {
-        if (exitCode !== 0 || shellPid === null) return Effect.void;
+        if (exitCode !== 0 || started.shellPid === null) return Effect.void;
         // Nothing closes a settle shell later, so a prompt hook still running (a git prompt)
         // must not fail an idle check and leave it holding the settled worktree.
         if (trigger === "settle") {
           return terminalManager
-            .close({ threadId: input.threadId, terminalId, expectedPid: shellPid })
+            .close({ threadId: input.threadId, terminalId, expectedPid: started.shellPid })
             .pipe(
               Effect.catch((error) =>
                 Effect.logWarning("failed to close settle script terminal", {
@@ -793,7 +795,7 @@ export const make = Effect.gen(function* () {
         return terminalManager.closeIdle({
           threadId: input.threadId,
           terminalId,
-          expectedPid: shellPid,
+          expectedPid: started.shellPid,
         });
       }),
     );
@@ -807,7 +809,7 @@ export const make = Effect.gen(function* () {
       cwd,
       async: script.async !== false,
       ...(completion ? { completion } : {}),
-      commandWritten: Fiber.await(commandWriter).pipe(
+      commandWritten: Fiber.await(started.writer).pipe(
         Effect.map((exit) => Exit.isSuccess(exit) && exit.value),
       ),
     } as const;
