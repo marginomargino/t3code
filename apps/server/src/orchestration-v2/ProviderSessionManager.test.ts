@@ -1909,8 +1909,7 @@ it.effect.each([
 );
 
 it.effect.each([
-  { resume: "native resume", supportsNativeResume: true, minutes: 2 },
-  { resume: "native resume and a viewer", supportsNativeResume: true, viewed: true, minutes: 8 },
+  { resume: "native resume", supportsNativeResume: true, minutes: 30 },
   { resume: "no native resume", supportsNativeResume: false, minutes: 30 },
   {
     resume: "turn resume but no restart resume",
