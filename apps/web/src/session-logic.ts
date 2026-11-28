@@ -273,6 +273,8 @@ export function findLatestTaskList(projection: ThreadStructure | null): TaskList
     }
   }
   return latest === null || latest.steps.length === 0 ? null : latest;
+}
+
 function planItemTime(
   projection: ThreadStructure,
   plan: Pick<OrchestrationV2PlanArtifact, "id" | "runId">,
