@@ -773,6 +773,8 @@ function PreviewSidebar(props: { layout: SidebarRowLayout }) {
               <SidebarThreadRow
                 key={sample.thread.id}
                 preview
+                depth={0}
+                forkParentLabel={null}
                 thread={sample.thread}
                 variant="card"
                 layout={layout}
