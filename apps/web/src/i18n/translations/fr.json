@@ -12683,6 +12683,7 @@
   "54841472d6609609": "fork nested tree indent parent child threads sidebar",
   "a98e9f1af61f31ce": "Show forks separately",
   "0a987a347cd5059e": ["Open parent thread ", ["label"]],
+  "6742616f8bdf1698": ["Fork de ", ["title"]],
   "ade31d8f3cd4a6ba": ["Copier le lien ", ["term", "select", { "cr": "de la demande de changement", "mr": "de la MR", "other": "de la PR" }]],
   "c1326b53eb15df5e": ["Lien ", ["term", "select", { "cr": "de la demande de changement", "mr": "de la MR", "other": "de la PR" }], " copié"],
   "11e0375b8134ab22": "Chemin du fichier copié",

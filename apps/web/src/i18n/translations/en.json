@@ -12080,6 +12080,7 @@
   "54841472d6609609": "fork nested tree indent parent child threads sidebar",
   "a98e9f1af61f31ce": "Show forks separately",
   "0a987a347cd5059e": ["Open parent thread ", ["label"]],
+  "6742616f8bdf1698": [["title"], " fork"],
   "ade31d8f3cd4a6ba": ["Copy ", ["term", "select", { "cr": "change request", "mr": "MR", "other": "PR" }], " link"],
   "c1326b53eb15df5e": [["term", "select", { "cr": "Change request", "mr": "MR", "other": "PR" }], " link copied"],
   "11e0375b8134ab22": "File path copied",
