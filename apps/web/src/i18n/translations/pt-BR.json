@@ -23248,6 +23248,19 @@
   "39b83a62239554fc": "Redefinir a direção das barras de limite de uso para o padrão",
   "1d28859f957f9a4b": "Usado",
   "4817dcff4ca87b3a": [["elapsed"], "% usado até agora"],
+  "aa130182715b4eed": [
+    ["provider"],
+    " ",
+    ["window"],
+    ": ",
+    ["percent"],
+    "% left, resets in ",
+    ["duration"]
+  ],
+  "798a33ac5ff997f3": [["provider"], " ", ["window"], ": ", ["percent"], "% left"],
+  "8255451194795cb6": "Abrir uso",
+  "c98d609b6b792cae": "Week",
+  "70626b45a7dfa95e": "Month",
   "ade31d8f3cd4a6ba": [
     "Copiar link ",
     [

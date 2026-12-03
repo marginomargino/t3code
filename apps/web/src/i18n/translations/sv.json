@@ -23081,6 +23081,19 @@
   "39b83a62239554fc": "Återställ riktning för användningsgränsstaplar till standard",
   "1d28859f957f9a4b": "Använt",
   "4817dcff4ca87b3a": [["elapsed"], " % använt vid det här laget"],
+  "aa130182715b4eed": [
+    ["provider"],
+    " ",
+    ["window"],
+    ": ",
+    ["percent"],
+    "% left, resets in ",
+    ["duration"]
+  ],
+  "798a33ac5ff997f3": [["provider"], " ", ["window"], ": ", ["percent"], "% left"],
+  "8255451194795cb6": "Öppna användning",
+  "c98d609b6b792cae": "Week",
+  "70626b45a7dfa95e": "Month",
   "ade31d8f3cd4a6ba": [
     "Kopiera ",
     [

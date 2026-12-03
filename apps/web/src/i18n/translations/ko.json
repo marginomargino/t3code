@@ -22045,6 +22045,19 @@
   "39b83a62239554fc": "사용량 한도 막대 방향을 기본값으로 재설정",
   "1d28859f957f9a4b": "사용",
   "4817dcff4ca87b3a": ["지금까지 ", ["elapsed"], "% 사용"],
+  "aa130182715b4eed": [
+    ["provider"],
+    " ",
+    ["window"],
+    ": ",
+    ["percent"],
+    "% left, resets in ",
+    ["duration"]
+  ],
+  "798a33ac5ff997f3": [["provider"], " ", ["window"], ": ", ["percent"], "% left"],
+  "8255451194795cb6": "사용량 열기",
+  "c98d609b6b792cae": "Week",
+  "70626b45a7dfa95e": "Month",
   "ade31d8f3cd4a6ba": [
     [
       "term",

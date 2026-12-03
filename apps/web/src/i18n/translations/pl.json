@@ -24875,6 +24875,19 @@
   "39b83a62239554fc": "Zresetuj kierunek pasków limitów użycia do domyślnego",
   "1d28859f957f9a4b": "Wykorzystano",
   "4817dcff4ca87b3a": ["Do tej pory wykorzystano ", ["elapsed"], "%"],
+  "aa130182715b4eed": [
+    ["provider"],
+    " ",
+    ["window"],
+    ": ",
+    ["percent"],
+    "% left, resets in ",
+    ["duration"]
+  ],
+  "798a33ac5ff997f3": [["provider"], " ", ["window"], ": ", ["percent"], "% left"],
+  "8255451194795cb6": "Otwórz użycie",
+  "c98d609b6b792cae": "Week",
+  "70626b45a7dfa95e": "Month",
   "ade31d8f3cd4a6ba": [
     "Kopiuj link ",
     [
