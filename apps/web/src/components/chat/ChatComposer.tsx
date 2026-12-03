@@ -346,7 +346,6 @@ import type {
   LatestProposedPlanState,
   PendingApproval,
   PendingUserInput,
-  TimelineEntry,
 } from "../../session-logic";
 import {
   composerRunsDraftLocally,
