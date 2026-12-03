@@ -1462,16 +1462,10 @@ export function summarizeT3ToolCalls(
       const count = countEntities(entityIds("terminalId"));
       label = done
         ? resolve(
-            msg(
-              "{count, plural, one {Started {count} terminal command} other {Started {count} terminal commands}}",
-              { count },
-            ),
+            msg`${plural({ count }, { one: part`Started ${{ count }} terminal command`, other: part`Started ${{ count }} terminal commands` })}`,
           )
         : resolve(
-            msg(
-              "{count, plural, one {Tried to start {count} terminal command} other {Tried to start {count} terminal commands}}",
-              { count },
-            ),
+            msg`${plural({ count }, { one: part`Tried to start ${{ count }} terminal command`, other: part`Tried to start ${{ count }} terminal commands` })}`,
           );
       break;
     }
@@ -1479,15 +1473,10 @@ export function summarizeT3ToolCalls(
       const count = countEntities(entityIds("terminalId"));
       label = done
         ? resolve(
-            msg("{count, plural, one {Read {count} terminal} other {Read {count} terminals}}", {
-              count,
-            }),
+            msg`${plural({ count }, { one: part`Read ${{ count }} terminal`, other: part`Read ${{ count }} terminals` })}`,
           )
         : resolve(
-            msg(
-              "{count, plural, one {Tried to read {count} terminal} other {Tried to read {count} terminals}}",
-              { count },
-            ),
+            msg`${plural({ count }, { one: part`Tried to read ${{ count }} terminal`, other: part`Tried to read ${{ count }} terminals` })}`,
           );
       break;
     }
@@ -1495,16 +1484,10 @@ export function summarizeT3ToolCalls(
       const count = countEntities(entityIds("terminalId"));
       label = done
         ? resolve(
-            msg(
-              "{count, plural, one {Stopped {count} terminal command} other {Stopped {count} terminal commands}}",
-              { count },
-            ),
+            msg`${plural({ count }, { one: part`Stopped ${{ count }} terminal command`, other: part`Stopped ${{ count }} terminal commands` })}`,
           )
         : resolve(
-            msg(
-              "{count, plural, one {Tried to stop {count} terminal command} other {Tried to stop {count} terminal commands}}",
-              { count },
-            ),
+            msg`${plural({ count }, { one: part`Tried to stop ${{ count }} terminal command`, other: part`Tried to stop ${{ count }} terminal commands` })}`,
           );
       break;
     }
