@@ -6387,8 +6387,6 @@
   "521642b9445bb6f1": "Visa länkade objekt",
   "ee6c5844f9bfa854": "Dela med gäst",
   "2d3d7b18b952105e": "Starta om agentsessionen",
-  "9f8126ae246984b2": "Agentsessionen startas om",
-  "d9bbb9ad8b910a4f": "Ditt nästa meddelande startar om agenten. Den här konversationen behålls.",
   "8253bf01dd74b3f5": "Gå till fil",
   "a98430e73239726f": "Lägg till projekt",
   "5e80a98bcdfca4b7": "Öppna WSL-mapp",
@@ -7585,6 +7583,7 @@
   "d83ad0e030e11756": "Projektet skapades",
   "34a59f5a86403a52": "Kunde inte göra om tråden till ett projekt",
   "47ceb9578c6420dc": "Det gick inte att uppdatera automatisk markering som klar",
+  "2163e875545d0127": "Failed to restart agent session",
   "d496164500ab1b6d": "Sökvägen är inte tillgänglig",
   "aed3c03f29d8a756": "Den här tråden har ingen sökväg till arbetsytan att kopiera.",
   "4bc62b1c19ddcfc8": ["Arkivera tråden ”", ["title"], "”?"],
@@ -8542,6 +8541,9 @@
   "57f3d7b112a367d4": "Den här miljön stöder inte länkning av den här pull requesten.",
   "9133f5853fb54758": "Uppdateringen av länken avbröts.",
   "ee5d3169444bf0f9": "Det gick inte att ta bort projektet",
+  "9f8126ae246984b2": "Agentsessionen startas om",
+  "d9bbb9ad8b910a4f": "Ditt nästa meddelande startar om agenten. Den här konversationen behålls.",
+  "160ed71246ed9f1a": "Failed to refresh providers",
   "d485924edc843cf7": "Kunde inte starta utan ett projekt",
   "21db41cd2ce37666": "Modellinställningarna sparades inte",
   "66e62841a76eeb10": "Kunde inte läsa in sparade modellinställningar. Försök igen.",
@@ -15109,14 +15111,28 @@
     "+ resultat i ",
     ["files"],
     " ",
-    ["fileCount", "plural", { "one": "fil", "other": "filer" }]
+    [
+      "fileCount",
+      "plural",
+      {
+        "one": "fil",
+        "other": "filer"
+      }
+    ]
   ],
   "3a11ba8042e776cd": [
     ["results"],
     " resultat i ",
     ["files"],
     " ",
-    ["fileCount", "plural", { "one": "fil", "other": "filer" }]
+    [
+      "fileCount",
+      "plural",
+      {
+        "one": "fil",
+        "other": "filer"
+      }
+    ]
   ],
   "3f7cc599f76d9a2b": "Kontrollerar filåtkomst…",
   "1dba319be363366f": "Inga resultat hittades.",
