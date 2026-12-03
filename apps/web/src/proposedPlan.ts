@@ -108,7 +108,7 @@ export function buildPlanImplementationThreadTitle(
   if (!title) {
     return resolve(msg("Implement plan"));
   }
-  return resolve(msg("Implement {title}", { title }));
+  return resolve(msg`Implement ${{ title }}`);
 }
 
 export function buildProposedPlanMarkdownFilename(planMarkdown: string): string {

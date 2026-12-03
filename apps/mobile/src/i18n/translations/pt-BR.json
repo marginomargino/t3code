@@ -14104,6 +14104,13 @@
     },
     "% usado até agora"
   ],
+  "16dc23b38286d7a8": "Legado",
+  "dd0fa7cc18f73baf": "Plan Mode",
+  "1bccb0de253434b9": "Opt into retired interfaces kept for compatibility. Plan Mode restores the Build/Plan control; otherwise every task runs in Build mode.",
+  "76a31c99fcd34015": "legacy",
+  "1c0cb0cb37c85a9b": "plan mode",
+  "b43ed152123f19ae": "Switch to plan mode",
+  "ecba6274d5774fc3": "Switch to default mode",
   "7a101aceb8045610": [
     [
       "count",
