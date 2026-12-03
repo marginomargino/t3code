@@ -22940,6 +22940,10 @@
   "39b83a62239554fc": "Reset usage limit bar direction to default",
   "1d28859f957f9a4b": "Used",
   "4817dcff4ca87b3a": [["elapsed"], "% used by now"],
+  "c13eacff748c818e": "Unpin message",
+  "e7f022b49476cf3f": "Pin message",
+  "d50992f8bd7c9e97": "Pinned message",
+  "561bc45095355cf1": "Jump to message",
   "ade31d8f3cd4a6ba": [
     "Copy ",
     [
