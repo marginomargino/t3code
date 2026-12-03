@@ -389,7 +389,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
             {...pointerFocusProps}
             disabled={isSendBusy || isSendDisabled || isEnvironmentUnavailable}
           >
-            {isSendBusy ? gt("Sending...") : gt("Refine")}
+            {isSendBusy ? gt`Sending...` : gt`Refine`}
           </button>
         </>
       );
@@ -405,7 +405,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
             {...pointerFocusProps}
             disabled={isSendBusy || isSendDisabled || isEnvironmentUnavailable}
           >
-            {isSendBusy ? gt("Sending...") : gt("Implement")}
+            {isSendBusy ? gt`Sending...` : gt`Implement`}
           </button>
           <Menu>
             <MenuTrigger
@@ -416,7 +416,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
                     messageActionPillClassName,
                     "h-9 rounded-l-none border-l border-message-action-foreground/20 px-2 sm:h-8",
                   )}
-                  aria-label={gt("Implementation actions")}
+                  aria-label={gt`Implementation actions`}
                   onMouseDown={
                     preserveComposerFocusOnPointerDown
                       ? (event) => event.preventDefault()
