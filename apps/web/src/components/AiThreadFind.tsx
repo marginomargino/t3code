@@ -1,6 +1,6 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentId, ScopedThreadRef } from "@t3tools/contracts";
-import { msg, T, useGT, Var } from "gt-react";
+import { msg, part, plural, T, useGT, Var } from "gt-react";
 import { XIcon } from "lucide-react";
 
 import {
@@ -62,23 +62,19 @@ export function useStartAiThreadFind() {
       announce({
         type: "info",
         title: m(msg("No matching threads")),
-        description: m(
-          msg("Nothing in the last two months fits “{description}”.", { description }),
-        ),
+        description: m(msg`Nothing in the last two months fits “${{ description }}”.`),
       });
       return;
     }
     announce({
       type: "success",
       title: m(
-        msg("{count, plural, one {Found {count} thread} other {Found {count} threads}}", {
-          count: matches.length,
-        }),
+        msg`${plural({ count: matches.length }, { one: part`Found ${{ count: matches.length }} thread`, other: part`Found ${{ count: matches.length }} threads` })}`,
       ),
       description,
       data: { hideCopyButton: true },
       actionProps: {
-        children: m(msg("Show", { $context: "verb, reveals search results" })),
+        children: m(msg({ context: "verb, reveals search results" })`Show`),
         onClick: () => {
           if (announcement !== null) toastManager.close(announcement);
           // A newer search closes this toast, but a click can race that close.
@@ -108,14 +104,12 @@ export function AiThreadFindStatus(props: { readonly query: string }) {
     return (
       <div className="flex items-center gap-1 px-2 pb-1">
         <Button variant="ghost" size="xs" onClick={() => setAiThreadFindResultsOpen(true)}>
-          {gt("{count, plural, one {{count} AI match · Show} other {{count} AI matches · Show}}", {
-            count: matchCount,
-          })}
+          {gt`${plural({ count: matchCount }, { one: part`${{ count: matchCount }} AI match · Show`, other: part`${{ count: matchCount }} AI matches · Show` })}`}
         </Button>
         <Button
           variant="ghost"
           size="icon-xs"
-          aria-label={gt("Dismiss AI matches")}
+          aria-label={gt`Dismiss AI matches`}
           onClick={dismissAiThreadFind}
         >
           <XIcon />
@@ -166,16 +160,14 @@ export function AiThreadFindResults(props: {
                       if (result._tag === "Failure") {
                         toastManager.add({
                           type: "error",
-                          title: gt("Could not unarchive thread"),
+                          title: gt`Could not unarchive thread`,
                         });
                       }
                     });
                   }}
                 >
                   <span className="truncate text-sm font-medium">
-                    {match.archived
-                      ? gt("{title} (archived)", { title: match.title })
-                      : match.title}
+                    {match.archived ? gt`${{ title: match.title }} (archived)` : match.title}
                   </span>
                   <span className="text-xs text-muted-foreground">
                     {match.projectTitle} · {formatRelativeTimeLabel(match.updatedAt)}
