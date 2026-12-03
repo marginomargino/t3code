@@ -23133,6 +23133,20 @@
   "0385e3e3daecde0e": "Scale attached images to at most 2000px on the longest edge. Turn off to keep original dimensions up to 10 MB; some providers reject oversized images in long threads. Saved on this device.",
   "1665f300c7036112": "Reset image attachment resizing to default",
   "299583213d216715": "downscale scale 2000px original full resolution photo screenshot upload composer",
+  "4817dcff4ca87b3a": [["elapsed"], "% used by now"],
+  "aa130182715b4eed": [
+    ["provider"],
+    " ",
+    ["window"],
+    ": ",
+    ["percent"],
+    "% left, resets in ",
+    ["duration"]
+  ],
+  "798a33ac5ff997f3": [["provider"], " ", ["window"], ": ", ["percent"], "% left"],
+  "8255451194795cb6": "Open usage",
+  "c98d609b6b792cae": "Week",
+  "70626b45a7dfa95e": "Month",
   "ade31d8f3cd4a6ba": [
     "Copy ",
     [
