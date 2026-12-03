@@ -47,7 +47,7 @@ export function ThreadUsagePanel() {
   return (
     <ThreadDetailsSection
       headingId="thread-details-usage-heading"
-      title={gt("Usage")}
+      title={gt`Usage`}
       data-thread-details-usage
       actions={
         <Tooltip>
@@ -57,7 +57,7 @@ export function ThreadUsagePanel() {
                 size="icon-xs"
                 variant="ghost"
                 part="icon"
-                aria-label={gt("Open usage")}
+                aria-label={gt`Open usage`}
                 onClick={() => void navigate({ to: "/usage" })}
               >
                 <ChartColumnIcon className="size-3.5" />
@@ -79,17 +79,8 @@ export function ThreadUsagePanel() {
                   ? formatDuration(row.nextResetAt - now, messages)
                   : null;
               const summary = resetsIn
-                ? gt("{provider} {window}: {percent}% left, resets in {duration}", {
-                    provider: providerLabel(driver),
-                    window: row.label,
-                    percent: row.remainingPercent,
-                    duration: resetsIn,
-                  })
-                : gt("{provider} {window}: {percent}% left", {
-                    provider: providerLabel(driver),
-                    window: row.label,
-                    percent: row.remainingPercent,
-                  });
+                ? gt`${{ provider: providerLabel(driver) }} ${{ window: row.label }}: ${{ percent: row.remainingPercent }}% left, resets in ${{ duration: resetsIn }}`
+                : gt`${{ provider: providerLabel(driver) }} ${{ window: row.label }}: ${{ percent: row.remainingPercent }}% left`;
               return (
                 <Fragment key={row.id}>
                   <span className="truncate font-medium text-foreground/80">
