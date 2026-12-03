@@ -80,7 +80,7 @@ function ImportClaudeSessionDialog({ environmentId }: { environmentId: Environme
       return;
     }
     if (isAtomCommandInterrupted(result)) return;
-    setError(failureMessage(result, gt("Could not search Claude sessions.")));
+    setError(failureMessage(result, gt`Could not search Claude sessions.`));
   };
 
   const runImport = async (sessionId: string) => {
@@ -91,7 +91,7 @@ function ImportClaudeSessionDialog({ environmentId }: { environmentId: Environme
     setImportingId(null);
     if (result._tag === "Failure") {
       if (isAtomCommandInterrupted(result)) return;
-      setError(failureMessage(result, gt("Could not import the Claude session.")));
+      setError(failureMessage(result, gt`Could not import the Claude session.`));
       return;
     }
     closeImportClaudeSessionDialog();
@@ -121,7 +121,7 @@ function ImportClaudeSessionDialog({ environmentId }: { environmentId: Environme
           <div className="flex gap-2">
             <Input
               ref={inputRef}
-              placeholder={gt("Session ID or title")}
+              placeholder={gt`Session ID or title`}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               onKeyDown={(event) => {
@@ -136,7 +136,7 @@ function ImportClaudeSessionDialog({ environmentId }: { environmentId: Environme
               onClick={() => void submitSearch()}
               disabled={busy || query.trim().length === 0}
             >
-              {searching ? gt("Searching...") : gt("Search", { $context: "verb, button" })}
+              {searching ? gt`Searching...` : gt({ context: "verb, button" })`Search`}
             </Button>
           </div>
           {error ? <p className="text-destructive text-xs">{error}</p> : null}
@@ -171,8 +171,8 @@ function ImportClaudeSessionDialog({ environmentId }: { environmentId: Environme
                     disabled={busy || session.projectId === null}
                   >
                     {importingId === session.sessionId
-                      ? gt("Importing...")
-                      : gt("Import", { $context: "verb, button" })}
+                      ? gt`Importing...`
+                      : gt({ context: "verb, button" })`Import`}
                   </Button>
                 </li>
               ))}
