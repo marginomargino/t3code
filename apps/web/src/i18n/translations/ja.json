@@ -22212,6 +22212,8 @@
   "39b83a62239554fc": "使用量上限バーの方向をデフォルトにリセット",
   "1d28859f957f9a4b": "使用済み",
   "4817dcff4ca87b3a": ["現時点で ", ["elapsed"], "% 使用済み"],
+  "2163e875545d0127": "Failed to restart agent session",
+  "160ed71246ed9f1a": "Failed to refresh providers",
   "ade31d8f3cd4a6ba": [
     [
       "term",
