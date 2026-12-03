@@ -12848,6 +12848,8 @@
   "0385e3e3daecde0e": "Angehängte Bilder an der längsten Seite auf höchstens 2000px skalieren. Deaktivieren, um die Originalgröße bis 10 MB beizubehalten; manche Anbieter lehnen sehr große Bilder in langen Threads ab. Auf diesem Gerät gespeichert.",
   "1665f300c7036112": "Skalierung von Bildanhängen auf Standard zurücksetzen",
   "299583213d216715": "skalieren verkleinern 2000px original volle auflösung foto screenshot upload eingabefeld",
+  "2163e875545d0127": "Failed to restart agent session",
+  "160ed71246ed9f1a": "Failed to refresh providers",
   "ade31d8f3cd4a6ba": [["term", "select", { "cr": "Change-Request", "mr": "MR", "other": "PR" }], "-Link kopieren"],
   "c1326b53eb15df5e": [["term", "select", { "cr": "Change-Request", "mr": "MR", "other": "PR" }], "-Link kopiert"],
   "11e0375b8134ab22": "Dateipfad kopiert",

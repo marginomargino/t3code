@@ -12338,6 +12338,8 @@
   "0385e3e3daecde0e": "Skala bifogade bilder till högst 2000px på den längsta sidan. Stäng av för att behålla originalmåtten upp till 10 MB; vissa leverantörer avvisar för stora bilder i långa trådar. Sparas på den här enheten.",
   "1665f300c7036112": "Återställ storleksändring av bifogade bilder till standard",
   "299583213d216715": "skala förminska 2000px original full upplösning foto skärmdump uppladdning redigerare",
+  "2163e875545d0127": "Failed to restart agent session",
+  "160ed71246ed9f1a": "Failed to refresh providers",
   "ade31d8f3cd4a6ba": ["Kopiera ", ["term", "select", { "cr": "ändringsbegärans", "mr": "MR-", "other": "PR-" }], "länk"],
   "c1326b53eb15df5e": [["term", "select", { "cr": "Ändringsbegärans", "mr": "MR-", "other": "PR-" }], "länk kopierad"],
   "11e0375b8134ab22": "Filsökväg kopierad",
