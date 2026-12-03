@@ -24720,6 +24720,18 @@
   "39b83a62239554fc": "Сбросить направление шкал лимитов использования к значению по умолчанию",
   "1d28859f957f9a4b": "Израсходовано",
   "4817dcff4ca87b3a": ["К этому моменту израсходовано ", ["elapsed"], "%"],
+  "7c7f3fb4d7300bb8": "Import Claude session…",
+  "db3c90fe94ca0ca6": "Continue a Claude Code session by its ID or title",
+  "34dfad9ec9841399": "Could not search Claude sessions.",
+  "b2fc98018073a0c3": "Could not import the Claude session.",
+  "83ac7bd2105e7333": "Session ID or title",
+  "b2133debaf5664c8": "Поиск",
+  "acfd35f6e75ca49e": "Importing...",
+  "50639c2ad72cd4cf": "Импортировать",
+  "359735bcbc5a8eed": "Import Claude session",
+  "bbb86b2754df1782": "Find a Claude Code session by its ID or title and continue it as a thread.",
+  "6236353bad12a706": "No matching Claude sessions.",
+  "5c55e525bff1137b": "Add this folder as a project first",
   "ade31d8f3cd4a6ba": [
     "Копировать ссылку на ",
     [
