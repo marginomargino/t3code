@@ -1011,7 +1011,7 @@ export function GeneralSettingsPanel() {
           resetAction={
             settings.sidebarForkDisplay !== DEFAULT_UNIFIED_SETTINGS.sidebarForkDisplay ? (
               <SettingResetButton
-                ariaLabel={gt("Reset fork display to default")}
+                ariaLabel={gt`Reset fork display to default`}
                 onClick={() =>
                   updateSettings({
                     sidebarForkDisplay: DEFAULT_UNIFIED_SETTINGS.sidebarForkDisplay,
@@ -1026,7 +1026,7 @@ export function GeneralSettingsPanel() {
               onCheckedChange={(checked) =>
                 updateSettings({ sidebarForkDisplay: checked ? "nested" : "flat" })
               }
-              aria-label={gt("Show forks under parent")}
+              aria-label={gt`Show forks under parent`}
             />
           }
         />

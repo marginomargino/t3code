@@ -131,9 +131,9 @@ export function V2LifecycleRow(props: {
   if (item.type === "merge_back") {
     return (
       <TimelineSystemDivider
-        label={gt("Fork “{title}” merged back", { title: item.sourceThreadTitle })}
+        label={gt`Fork “${{ title: item.sourceThreadTitle }}” merged back`}
         icon={GitForkIcon}
-        actionLabel={gt("Open fork")}
+        actionLabel={gt`Open fork`}
         onAction={() => props.onOpenThread(item.sourceThreadId)}
       />
     );

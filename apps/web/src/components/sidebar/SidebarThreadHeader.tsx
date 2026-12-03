@@ -103,7 +103,7 @@ export function SidebarThreadHeader({
         {forkDisplayToggle ? (
           <SidebarHeaderIconButton
             label={
-              forkDisplayToggle.nested ? gt("Show forks separately") : gt("Show forks under parent")
+              forkDisplayToggle.nested ? gt`Show forks separately` : gt`Show forks under parent`
             }
             aria-pressed={forkDisplayToggle.nested}
             onClick={forkDisplayToggle.onToggle}
