@@ -259,7 +259,7 @@ function AssistantFinalizeForkButton({ runId }: { readonly runId: RunId | null }
             setBusy(true);
             void finalizeFork.onFinalize().finally(() => setBusy(false));
           }}
-          aria-label={gt("Finalize fork")}
+          aria-label={gt`Finalize fork`}
         />
       }
       label={
