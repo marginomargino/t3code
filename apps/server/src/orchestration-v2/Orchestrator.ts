@@ -1359,7 +1359,7 @@ function latestStableRun(
 ): OrchestrationV2Run | null {
   return (
     projection.runs
-      .filter((run) => isForkableSourceRunStatus(run.status))
+      .filter((run) => isForkableSourceRunStatus(run.status) && !cancelledBeforeStart(run))
       .toSorted((left, right) => right.ordinal - left.ordinal)[0] ?? null
   );
 }
