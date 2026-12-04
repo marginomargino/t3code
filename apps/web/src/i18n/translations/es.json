@@ -22484,5 +22484,22 @@
     " yet"
   ],
   "5d43b696c498ec9b": "Mostrar todos los entornos",
-  "68ae30bc9d86403f": ["Filter by ", ["environment"]]
+  "68ae30bc9d86403f": ["Filter by ", ["environment"]],
+  "c6e9ad8bc6eb72a4": "Fork thread",
+  "524e3952f1dafa38": "Failed to fork thread",
+  "98afa28c2ea8727f": "Failed to fork this thread.",
+  "b6a843140f41f883": "Merged back",
+  "bedab443612a1d5a": "The fork reaches this thread with your next message here.",
+  "1627551df0ffc2be": "Finalize fork",
+  "9df234de9289b004": "Finalize fork: the agent writes a recap for the parent thread, then this fork is settled",
+  "3b34a0eb64c9f2fb": ["Fork “", ["title"], "” merged back"],
+  "2f859b3918890819": "Could not finalize the fork",
+  "fa7484b3e88d573b": "Finalizing fork",
+  "113cb71f35abcc38": "The agent is writing a recap. It reaches the parent thread with your next message there, and this fork will be settled.",
+  "84996f6f8278e75a": "Reset fork display to default",
+  "4bea31839f1a85be": "Show forks under parent",
+  "f78c4d00342afb5c": "Nest forked threads under their parent when both are in the same sidebar section.",
+  "54841472d6609609": "fork nested tree indent parent child threads sidebar",
+  "a98e9f1af61f31ce": "Show forks separately",
+  "0a987a347cd5059e": ["Open parent thread ", ["label"]]
 }
