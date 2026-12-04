@@ -21388,5 +21388,9 @@
   "c98d609b6b792cae": "Week",
   "70626b45a7dfa95e": "Month",
   "2163e875545d0127": "Failed to restart agent session",
-  "160ed71246ed9f1a": "Failed to refresh providers"
+  "160ed71246ed9f1a": "Failed to refresh providers",
+  "c13eacff748c818e": "메시지 고정 해제",
+  "e7f022b49476cf3f": "메시지 고정",
+  "d50992f8bd7c9e97": "고정된 메시지",
+  "561bc45095355cf1": "메시지로 이동"
 }

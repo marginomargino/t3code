@@ -22389,5 +22389,9 @@
   "c98d609b6b792cae": "Week",
   "70626b45a7dfa95e": "Month",
   "2163e875545d0127": "Failed to restart agent session",
-  "160ed71246ed9f1a": "Failed to refresh providers"
+  "160ed71246ed9f1a": "Failed to refresh providers",
+  "c13eacff748c818e": "Lossa meddelandet",
+  "e7f022b49476cf3f": "Fäst meddelande",
+  "d50992f8bd7c9e97": "Fäst meddelande",
+  "561bc45095355cf1": "Hoppa till meddelandet"
 }
