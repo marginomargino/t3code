@@ -24064,5 +24064,17 @@
   "45382c156d6b4985": "Команды оболочки (бета)",
   "d7f72a245def94a0": "! восклицательный знак выполнить команду терминал bash zsh поле ввода блок кода скрипт бета экспериментальный",
   "af8a8583e97c5f5c": "Shrink output",
-  "099cc59edc817b2d": "Expand output"
+  "099cc59edc817b2d": "Expand output",
+  "7c7f3fb4d7300bb8": "Import Claude session…",
+  "db3c90fe94ca0ca6": "Continue a Claude Code session by its ID or title",
+  "34dfad9ec9841399": "Could not search Claude sessions.",
+  "b2fc98018073a0c3": "Could not import the Claude session.",
+  "83ac7bd2105e7333": "Session ID or title",
+  "b2133debaf5664c8": "Поиск",
+  "acfd35f6e75ca49e": "Importing...",
+  "50639c2ad72cd4cf": "Импортировать",
+  "359735bcbc5a8eed": "Import Claude session",
+  "bbb86b2754df1782": "Find a Claude Code session by its ID or title and continue it as a thread.",
+  "6236353bad12a706": "No matching Claude sessions.",
+  "5c55e525bff1137b": "Add this folder as a project first"
 }
