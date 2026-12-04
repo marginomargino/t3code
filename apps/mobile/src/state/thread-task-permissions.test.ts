@@ -335,7 +335,11 @@ describe("mobile task permissions", () => {
     expect(state.enqueue).not.toHaveBeenCalled();
     expect(state.clearDraft).not.toHaveBeenCalled();
     composer.onChangeDraftMessage("Edited locally");
+    composer.onUpdateInteractionMode("plan");
     expect(state.draft.text).toBe("Edited locally");
+    expect(state.updateSettings).toHaveBeenCalledWith("secondary:thread", {
+      interactionMode: "plan",
+    });
   });
 
   it("keeps the draft and blocks messages and commands while the workspace is missing", async () => {
