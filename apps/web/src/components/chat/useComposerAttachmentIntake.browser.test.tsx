@@ -233,6 +233,7 @@ it("gives the last attachment slot to a readable image after an empty one", asyn
         pendingUserInputs: [],
         supportsQuestionAttachments: false,
         isLiteralPendingAnswer: false,
+        isShellMode: false,
         projectSelectionRequired: false,
         questionAttachmentTarget: null,
         attachmentTargetKey: target,
