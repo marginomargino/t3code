@@ -127,6 +127,9 @@ vi.mock("./useForkThread", () => ({
     return null;
   },
 }));
+vi.mock("./useRestartAgentSession", () => ({
+  useRestartAgentSession: () => async () => recordEffect("restart-session"),
+}));
 vi.mock("./useHandleNewThread", () => ({
   useNewThreadHandler: () => async () => recordEffect("draft"),
 }));
@@ -190,6 +193,7 @@ describe("thread menu permissions", () => {
   it.each([
     "rename",
     "regenerate-title",
+    "restart-session",
     "delete",
     "pin",
     "settle",
@@ -205,6 +209,14 @@ describe("thread menu permissions", () => {
     choice.resolve(action);
     await state.completed.promise;
     expect(state.effects).toEqual([]);
+  });
+
+  it("restarts the agent session when permitted", async () => {
+    state.granted.add("secondary");
+    state.show.mockResolvedValue("restart-session");
+    createMenu().openMenu(position);
+    await state.completed.promise;
+    expect(state.effects).toEqual(["restart-session"]);
   });
 
   it("offers find only to a header that can open it, without task permission", async () => {

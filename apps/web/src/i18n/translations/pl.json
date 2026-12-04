@@ -24151,5 +24151,7 @@
   "798a33ac5ff997f3": [["provider"], " ", ["window"], ": ", ["percent"], "% left"],
   "8255451194795cb6": "Otwórz użycie",
   "c98d609b6b792cae": "Week",
-  "70626b45a7dfa95e": "Month"
+  "70626b45a7dfa95e": "Month",
+  "2163e875545d0127": "Failed to restart agent session",
+  "160ed71246ed9f1a": "Failed to refresh providers"
 }
