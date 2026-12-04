@@ -22521,5 +22521,18 @@
   "0c40f93cd2ec8bba": "Switch this thread back to normal build mode",
   "bc26a5ba95afff44": "Failed to send plan follow-up.",
   "f8f5840c4772f720": "Could not start implementation thread",
-  "19b5a4139e1cbf9c": "An error occurred while creating the new thread."
+  "19b5a4139e1cbf9c": "An error occurred while creating the new thread.",
+  "aa130182715b4eed": [
+    ["provider"],
+    " ",
+    ["window"],
+    ": ",
+    ["percent"],
+    "% left, resets in ",
+    ["duration"]
+  ],
+  "798a33ac5ff997f3": [["provider"], " ", ["window"], ": ", ["percent"], "% left"],
+  "8255451194795cb6": "Abrir uso",
+  "c98d609b6b792cae": "Week",
+  "70626b45a7dfa95e": "Month"
 }
