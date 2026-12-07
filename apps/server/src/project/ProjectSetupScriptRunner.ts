@@ -773,7 +773,7 @@ export const make = Effect.gen(function* () {
       cwd,
       async: script.async !== false,
       ...(completion ? { completion } : {}),
-      commandWritten: Fiber.await(commandWriter).pipe(
+      commandWritten: Fiber.await(started.writer).pipe(
         Effect.map((exit) => Exit.isSuccess(exit) && exit.value),
       ),
     } as const;
