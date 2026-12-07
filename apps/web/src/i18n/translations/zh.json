@@ -11642,6 +11642,7 @@
   "a98e9f1af61f31ce": "Show forks separately",
   "0a987a347cd5059e": ["Open parent thread ", ["label"]],
   "6742616f8bdf1698": [["title"], " 的分叉"],
+  "0ed3a21b2188f8e9": "Fork merged back",
   "ade31d8f3cd4a6ba": ["复制 ", ["term", "select", { "cr": "变更请求", "mr": "MR", "other": "PR" }], " 链接"],
   "c1326b53eb15df5e": ["已复制 ", ["term", "select", { "cr": "变更请求", "mr": "MR", "other": "PR" }], " 链接"],
   "11e0375b8134ab22": "已复制文件路径",
