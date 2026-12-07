@@ -5,7 +5,11 @@ import {
   resolveThreadWorkingStartedAt,
 } from "@t3tools/client-runtime/state/models";
 import { isShownUnderParent } from "@t3tools/client-runtime/state/threads";
-import { type ThreadListSection } from "@t3tools/client-runtime/state/thread-list";
+import {
+  resolveOlderSettledScopes,
+  type FilterVisibleThreadListOptions,
+  type ThreadListSection,
+} from "@t3tools/client-runtime/state/thread-list";
 import {
   hasUnseenCompletion,
   resolveThreadListStatus,
@@ -842,6 +846,71 @@ export async function deleteSelectedThreadEntries<
   }
 
   return { deletedThreadKeys, firstFailure };
+}
+
+/** The sidebar's filter; `null` lists every environment and project. */
+export interface SidebarThreadScope {
+  readonly environmentId: EnvironmentId | null;
+  /** `environmentId:projectId` keys of the chosen project groups' members. */
+  readonly projectKeys: ReadonlySet<string> | null;
+}
+
+export function resolveSidebarThreadScope(
+  environmentId: EnvironmentId | null,
+  projectKeys: ReadonlySet<string> | null,
+): SidebarThreadScope | null {
+  return environmentId === null && projectKeys === null ? null : { environmentId, projectKeys };
+}
+
+export function sidebarThreadScopeFilter(
+  scope: SidebarThreadScope | null,
+): Pick<FilterVisibleThreadListOptions, "environmentId" | "scopedProjectKeys"> {
+  return {
+    environmentId: scope?.environmentId ?? null,
+    scopedProjectKeys: scope?.projectKeys ?? null,
+  };
+}
+
+/** A stored environment scope applies only while it names one of several known environments. */
+export function resolveSidebarEnvironmentScopeId(
+  storedId: string | null,
+  environmentIds: ReadonlyArray<EnvironmentId>,
+): EnvironmentId | null {
+  if (storedId === null || environmentIds.length < 2) return null;
+  return environmentIds.find((environmentId) => environmentId === storedId) ?? null;
+}
+
+export function projectGroupHasEnvironment(
+  group: { readonly memberProjectRefs: ReadonlyArray<{ readonly environmentId: string }> },
+  environmentId: string,
+): boolean {
+  return group.memberProjectRefs.some((projectRef) => projectRef.environmentId === environmentId);
+}
+
+/** The older-settled paging scope per environment: the scoped projects there, or every project. */
+export function olderSettledScopes(
+  allEnvironmentIds: ReadonlyArray<EnvironmentId>,
+  threadScope: SidebarThreadScope | null,
+) {
+  const scopedEnvironmentId = threadScope?.environmentId ?? null;
+  return resolveOlderSettledScopes({
+    environmentIds:
+      scopedEnvironmentId === null
+        ? allEnvironmentIds
+        : allEnvironmentIds.filter((environmentId) => environmentId === scopedEnvironmentId),
+    scopedProjectKeys: threadScope?.projectKeys ?? null,
+  });
+}
+
+export function isInSidebarThreadScope(
+  scope: SidebarThreadScope | null,
+  item: { readonly environmentId: string; readonly projectId: string },
+): boolean {
+  if (scope === null) return true;
+  return (
+    (scope.environmentId === null || scope.environmentId === item.environmentId) &&
+    (scope.projectKeys === null || scope.projectKeys.has(`${item.environmentId}:${item.projectId}`))
+  );
 }
 
 export function buildBulkTitleRegenerationContextMenuItem(

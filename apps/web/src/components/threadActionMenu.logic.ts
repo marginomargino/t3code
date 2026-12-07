@@ -8,6 +8,8 @@ export type ThreadActionMenuId =
   | "find"
   | "popout"
   | "new-thread-on-branch"
+  | "filter-by-project"
+  | "filter-by-environment"
   | "turn-into-project"
   | "project-settings"
   | "pin"
@@ -115,6 +117,14 @@ export interface ThreadActionMenuState {
   /** The groups this thread can join. */
   readonly groups?: ReadonlyArray<ThreadGroup>;
   readonly branch: string | null;
+  readonly projectFilter: {
+    readonly label: string;
+    readonly isActive: boolean;
+  } | null;
+  readonly environmentFilter: {
+    readonly label: string;
+    readonly isActive: boolean;
+  } | null;
   readonly isPinned: boolean;
   readonly isSettled: boolean;
   readonly autoSettleEnabled: boolean;
@@ -168,6 +178,8 @@ export function threadActionRequiresOperate(action: ThreadActionMenuId): boolean
     "hand-off",
     "popout",
     "new-thread-on-branch",
+    "filter-by-project",
+    "filter-by-environment",
     "project-settings",
     "mark-unread",
     "share-guest",
@@ -364,10 +376,40 @@ function lockForReadOnly(
   });
 }
 
+function filterScopeItems(
+  state: Pick<ThreadActionMenuState, "projectFilter" | "environmentFilter">,
+  resolve: MessageResolver,
+): ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> {
+  return [
+    ...(state.projectFilter
+      ? [
+          {
+            id: "filter-by-project" as const,
+            label: state.projectFilter.isActive
+              ? resolve(msg("Show all projects"))
+              : resolve(msg`Filter by ${{ project: state.projectFilter.label }}`),
+            icon: "folder-tree",
+          },
+        ]
+      : []),
+    ...(state.environmentFilter
+      ? [
+          {
+            id: "filter-by-environment" as const,
+            label: state.environmentFilter.isActive
+              ? resolve(msg("Show all environments"))
+              : resolve(msg`Filter by ${{ environment: state.environmentFilter.label }}`),
+            icon: "server",
+          },
+        ]
+      : []),
+  ];
+}
+
 /**
  * The sidebar row menu: text only, in four groups (status, edit and organize, transfer and copy,
  * remove). Header-only actions such as New thread on branch and Auto-settle stay in the thread
- * header and command palette, and project settings and filters stay in the project controls.
+ * header and command palette.
  */
 export function buildSidebarThreadMenuItems(
   state: SidebarThreadMenuState,
@@ -488,6 +530,7 @@ export function buildSidebarThreadMenuItems(
         },
         organize,
       ),
+      ...filterScopeItems(state, resolve).map(({ icon: _icon, ...item }) => item),
     ],
     [
       ...(state.canPopout
@@ -649,6 +692,7 @@ export function buildThreadActionMenuItems(
           },
         ]
       : []),
+    ...filterScopeItems(state, resolve),
     ...(state.canTurnIntoProject
       ? [
           {
