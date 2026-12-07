@@ -1,5 +1,5 @@
 import { EnvironmentRegistry } from "@t3tools/client-runtime/connection";
-import { request, subscribeDynamic } from "@t3tools/client-runtime/rpc";
+import { request, subscribeDynamicWithSession } from "@t3tools/client-runtime/rpc";
 import {
   type ClientSettingsPatchRequest,
   type ClientSettingsReportInput,
@@ -66,13 +66,13 @@ export const layer = Layer.effectDiscard(
       registry
         .followStream(
           environmentId,
-          subscribeDynamic(WS_METHODS.subscribeClientSettingsPatches, () =>
+          subscribeDynamicWithSession(WS_METHODS.subscribeClientSettingsPatches, () =>
             Effect.sync(() => ({
               connectionId,
               clientKind,
               settings: settings.getClientSettings(),
             })),
-          ),
+          ).pipe(Stream.map(([, patchRequest]) => patchRequest)),
         )
         .pipe(
           Stream.runForEach((patchRequest) => apply(environmentId, patchRequest)),

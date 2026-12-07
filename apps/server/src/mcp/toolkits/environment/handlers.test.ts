@@ -389,6 +389,7 @@ const settingsHarness = Effect.fn(function* (initial: ServerSettings) {
         }),
         Layer.mock(HostResources.HostResources)({}),
         Layer.mock(Projects.ProjectService)({}),
+        Layer.mock(McpSignIn.McpSignIn)({}),
         NodeServices.layer,
       ),
     ),
