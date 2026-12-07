@@ -29,6 +29,7 @@ import {
   type ResolvedKeybindingsConfig,
   type ScopedProjectRef,
   type ScopedThreadRef,
+  type ThreadId,
 } from "@t3tools/contracts";
 import type {
   SidebarForkDisplay,
