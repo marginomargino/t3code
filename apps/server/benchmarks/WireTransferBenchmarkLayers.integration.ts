@@ -49,6 +49,7 @@ import * as SessionStore from "../src/auth/SessionStore.ts";
 import * as BackgroundPolicy from "../src/background/BackgroundPolicy.ts";
 import * as HostPowerMonitor from "../src/background/HostPowerMonitor.ts";
 import * as CheckpointStore from "../src/checkpointing/CheckpointStore.ts";
+import * as ClientSettingsRegistry from "../src/clientSettings/ClientSettingsRegistry.ts";
 import * as ServerConfigModule from "../src/config.ts";
 import * as DirectEndpoints from "../src/environment/DirectEndpoints.ts";
 import * as RemoteOpenTargets from "../src/environment/RemoteOpenTargets.ts";
@@ -214,6 +215,7 @@ export function makeWireBenchmarkServicesLayer(input: WireBenchmarkServicesInput
       prefix: `t3-wire-bench-cfg-${input.mode}-`,
     }),
     ManagedPolicy.layerTest(),
+    ClientSettingsRegistry.layer,
     FeatureFlags.layer,
   ).pipe(Layer.provideMerge(NodeServices.layer));
 
