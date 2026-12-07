@@ -24720,6 +24720,23 @@
   "39b83a62239554fc": "Сбросить направление шкал лимитов использования к значению по умолчанию",
   "1d28859f957f9a4b": "Израсходовано",
   "4817dcff4ca87b3a": ["К этому моменту израсходовано ", ["elapsed"], "%"],
+  "8dac9095d5686cc0": ["Filter threads: ", ["projects"], " on ", ["environment"]],
+  "43ce76ce529e969b": ["Filter threads by project: ", ["projects"]],
+  "2ab9120108217066": ["Filter threads by environment: ", ["environment"]],
+  "f90f0350d232b28f": "Filter threads",
+  "ea16907f91bcccfb": "Search environments and projects",
+  "fa78bbd121a6c095": "Search environments and projects...",
+  "0e24662f4892118c": "No matching environments or projects.",
+  "addd76a85e2fd0fa": [
+    "No threads on ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " yet"
+  ],
+  "5d43b696c498ec9b": "Показать все окружения",
+  "68ae30bc9d86403f": ["Filter by ", ["environment"]],
   "ade31d8f3cd4a6ba": [
     "Копировать ссылку на ",
     [
