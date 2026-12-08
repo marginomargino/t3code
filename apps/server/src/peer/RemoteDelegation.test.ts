@@ -682,6 +682,14 @@ const boxToolkitLayer = (thread: BoxThread, options?: BoxOptions) => {
           ),
         getRunCount: (threadId) =>
           there(mocked.getRunCount(threadId), (real) => real.getRunCount(threadId)),
+        getThreadUsage: (threadId, runIds, now) =>
+          there(
+            Effect.succeed({
+              total: { ...ProjectionStore.emptyTokenUsageTotals, activeMs: 0 },
+              runs: [],
+            }),
+            (real) => real.getThreadUsage(threadId, runIds, now),
+          ),
         waitForThread: (input) =>
           there(mocked.waitForThread(input), (real) => real.waitForThread(input)),
         getTimelinePage: (threadId, options) =>
