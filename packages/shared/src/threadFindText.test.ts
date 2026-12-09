@@ -84,8 +84,10 @@ it("searches displayed prose and file-chip labels without hidden paths", () => {
   expect(
     assistantSegments("[important description](/tmp/actual.ts). `/tmp/inline-example.ts:42`"),
   ).toEqual(["important description. inline-example.ts · L42"]);
+  // Agent replies keep single line breaks, so a wrapped label splits where it renders.
   expect(assistantSegments("[important\ndescription](/tmp/actual.ts)")).toEqual([
-    "important description",
+    "important",
+    " description",
   ]);
   expect(
     assistantSegments(
@@ -308,7 +310,7 @@ it("matches plain-text paragraph and line-break splitting across user and assist
       text: "First line\nSecond line\n\nNext paragraph.",
       streaming: false,
     }),
-  ).toEqual(["First line Second line", "Next paragraph."]);
+  ).toEqual(["First line", " Second line", "Next paragraph."]);
   expect(
     searchableMessageSegments(
       {
