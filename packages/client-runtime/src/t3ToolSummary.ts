@@ -1458,6 +1458,39 @@ export function summarizeT3ToolCalls(
           );
       break;
     }
+    case "terminal-run": {
+      const count = countEntities(entityIds("terminalId"));
+      label = done
+        ? resolve(
+            msg`${plural({ count }, { one: part`Started ${{ count }} terminal command`, other: part`Started ${{ count }} terminal commands` })}`,
+          )
+        : resolve(
+            msg`${plural({ count }, { one: part`Tried to start ${{ count }} terminal command`, other: part`Tried to start ${{ count }} terminal commands` })}`,
+          );
+      break;
+    }
+    case "terminal-read": {
+      const count = countEntities(entityIds("terminalId"));
+      label = done
+        ? resolve(
+            msg`${plural({ count }, { one: part`Read ${{ count }} terminal`, other: part`Read ${{ count }} terminals` })}`,
+          )
+        : resolve(
+            msg`${plural({ count }, { one: part`Tried to read ${{ count }} terminal`, other: part`Tried to read ${{ count }} terminals` })}`,
+          );
+      break;
+    }
+    case "terminal-stop": {
+      const count = countEntities(entityIds("terminalId"));
+      label = done
+        ? resolve(
+            msg`${plural({ count }, { one: part`Stopped ${{ count }} terminal command`, other: part`Stopped ${{ count }} terminal commands` })}`,
+          )
+        : resolve(
+            msg`${plural({ count }, { one: part`Tried to stop ${{ count }} terminal command`, other: part`Tried to stop ${{ count }} terminal commands` })}`,
+          );
+      break;
+    }
     case "project-list": {
       const count = selected.length;
       label = done

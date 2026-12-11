@@ -84,6 +84,15 @@ export interface ProjectSetupScriptRunnerInput {
   };
 }
 
+export interface TerminalCommandInput {
+  readonly threadId: string;
+  readonly terminalId: string;
+  readonly cwd: string;
+  readonly worktreePath: string | null;
+  readonly env: Record<string, string>;
+  readonly command: string;
+}
+
 export class ProjectSetupScriptOperationError extends Schema.TaggedError<ProjectSetupScriptOperationError>()(
   "ProjectSetupScriptOperationError",
   {
@@ -268,6 +277,170 @@ function wrapCommandForCompletion(
   }
 }
 
+/** Opens a thread terminal and types a command once its shell is ready; the write is forked into the caller's scope. */
+export const makeTerminalCommandStarter = Effect.gen(function* () {
+  const terminalManager = yield* TerminalManager.TerminalManager;
+  const serviceScope = yield* Effect.scope;
+
+  // Input typed during shell startup can be read by an rc-file prompt (fnm, nvm) instead of the
+  // shell, which loses the command. Subscribe before the terminal opens so no activity is missed.
+  const watchShellReadiness = Effect.fn("ProjectSetupScriptRunner.watchShellReadiness")(
+    function* (input: {
+      readonly threadId: string;
+      readonly terminalId: string;
+      readonly onStartupPrompt: Effect.Effect<void>;
+    }) {
+      const outcome = yield* Deferred.make<"ready" | "exited">();
+      let reading = false;
+      let carry = "";
+      let busy = false;
+      let activity = 0;
+      const unsubscribe = yield* terminalManager.subscribe((event) => {
+        if (event.threadId !== input.threadId || event.terminalId !== input.terminalId) {
+          return Effect.void;
+        }
+        activity += 1;
+        // A new shell process starts idle; the manager resets its subprocess state without an event.
+        if (event.type === "started" || event.type === "restarted") {
+          busy = false;
+          reading = false;
+          carry = "";
+        }
+        if (event.type === "activity") busy = event.hasRunningSubprocess;
+        if (event.type === "output") {
+          const text = carry + event.data;
+          carry = text.slice(-(BRACKETED_PASTE_ON.length - 1));
+          reading = lineEditorReading(text, reading);
+        }
+        if (event.type === "exited" || event.type === "closed") {
+          return Deferred.succeed(outcome, "exited").pipe(Effect.asVoid);
+        }
+        return reading ? Deferred.succeed(outcome, "ready").pipe(Effect.asVoid) : Effect.void;
+      });
+      // A startup prompt runs as a child process, so a busy shell keeps waiting for the user.
+      const quiet = Effect.gen(function* () {
+        while (true) {
+          const seen = activity;
+          yield* Effect.sleep(SHELL_QUIET_FALLBACK);
+          if (activity !== seen) continue;
+          if (!busy) return "quiet" as const;
+          yield* input.onStartupPrompt;
+        }
+      });
+      // Restored history can hold a previous shell's line editor state, so only live output counts.
+      const wait = Deferred.await(outcome).pipe(Effect.raceFirst(quiet));
+      return { wait, unsubscribe };
+    },
+  );
+
+  const start = Effect.fn("ProjectSetupScriptRunner.startInTerminal")(function* (
+    input: TerminalCommandInput & {
+      readonly onStartupPrompt?: Effect.Effect<void>;
+      readonly onWriteFailed?: Effect.Effect<void>;
+      /** Runs when `canWriteCommand` refuses the write. */
+      readonly onWriteRefused?: Effect.Effect<void>;
+      /** Runs once a line editor is reading, before the command is written. */
+      readonly onLineEditor?: Effect.Effect<void>;
+      readonly stopOnSettle?: boolean;
+      readonly closeOnInterrupt?: boolean;
+      /** Rechecked after any wait; the command is written only while it holds. */
+      readonly canWriteCommand?: Effect.Effect<boolean>;
+      readonly logContext?: Record<string, string>;
+      /** Builds the line typed into this terminal's shell; defaults to `command`. */
+      readonly prepareCommand?: (
+        completionShell: CompletionShell | null,
+        shell: string,
+      ) => Effect.Effect<string, ProjectSetupScriptUnsupportedShellError>;
+    },
+  ) {
+    const target = { threadId: input.threadId, terminalId: input.terminalId };
+    const readiness = yield* watchShellReadiness({
+      ...target,
+      onStartupPrompt: input.onStartupPrompt ?? Effect.void,
+    });
+    const { completionShell, commandLine, shellPid } = yield* Effect.gen(function* () {
+      const opened = yield* terminalManager
+        .open(
+          {
+            ...target,
+            stopOnSettle: input.stopOnSettle ?? false,
+            cwd: input.cwd,
+            worktreePath: input.worktreePath,
+            env: input.env,
+          },
+          { closeOnInterrupt: input.closeOnInterrupt ?? false },
+        )
+        .pipe(
+          Effect.zipWith(
+            terminalManager
+              .getShell(target)
+              .pipe(Effect.catchTags({ TerminalNotRunningError: () => Effect.succeed(null) })),
+            (snapshot, shell) => ({ shell, pid: snapshot.pid }),
+          ),
+        );
+      const { shell } = opened;
+      if (shell === null) {
+        yield* input.onWriteFailed ?? Effect.void;
+        return { completionShell: null, commandLine: null, shellPid: null };
+      }
+      const completionShell = resolveCompletionShell(shell);
+      const commandLine = input.prepareCommand
+        ? yield* input.prepareCommand(completionShell, shell)
+        : input.command;
+      return { completionShell, commandLine, shellPid: opened.pid };
+    }).pipe(Effect.onError(() => Effect.sync(() => readiness.unsubscribe())));
+
+    // Return once the terminal exists so callers can show it while a startup prompt waits.
+    // PowerShell and cmd have no line-editor signal.
+    const writer = yield* (
+      completionShell === "powershell" || completionShell === null
+        ? Effect.succeed("ready" as const)
+        : readiness.wait.pipe(
+            Effect.tap((shell) =>
+              shell === "ready" ? (input.onLineEditor ?? Effect.void) : Effect.void,
+            ),
+          )
+    ).pipe(
+      Effect.flatMap(
+        Effect.fnUntraced(function* (shell) {
+          if (shell === "exited" || commandLine === null) return false;
+          const writeInput = {
+            ...target,
+            // A shell that exited before this write would otherwise drop it without an error.
+            ...(shellPid === null ? {} : { expectedPid: shellPid }),
+            // macOS zsh garbles long typed-ahead multiline input; a live line editor takes it as one paste.
+            data: projectScriptTerminalInput(
+              shell === "ready" && completionShell === "posix" && commandLine.includes("\r")
+                ? `\x1b[200~${commandLine.replaceAll("\r", "\n")}\x1b[201~`
+                : commandLine,
+            ),
+          };
+          if (input.canWriteCommand === undefined) {
+            yield* terminalManager.write(writeInput);
+            return true;
+          }
+          const written = yield* terminalManager.writeAuthorized(writeInput, input.canWriteCommand);
+          if (!written) yield* input.onWriteRefused ?? Effect.void;
+          return written;
+        }),
+      ),
+      Effect.catchCause((cause) =>
+        Effect.logWarning("project script command was not written", {
+          ...input.logContext,
+          ...target,
+          cause,
+        }).pipe(Effect.andThen(input.onWriteFailed ?? Effect.void), Effect.as(false)),
+      ),
+      Effect.ensuring(Effect.sync(() => readiness.unsubscribe())),
+      Effect.forkIn(serviceScope),
+    );
+    // A writer interrupted before it starts skips its ensuring, so callers can unsubscribe directly.
+    return { writer, unsubscribe: () => readiness.unsubscribe() };
+  });
+
+  return { start };
+});
+
 /** @public */
 export const make = Effect.gen(function* () {
   const projects = yield* ProjectService.ProjectService;
@@ -275,7 +448,7 @@ export const make = Effect.gen(function* () {
   const terminalManager = yield* TerminalManager.TerminalManager;
   const serverSettings = yield* ServerSettings.ServerSettingsService;
   const random = yield* SecureRandom.SecureRandom;
-  const serviceScope = yield* Effect.scope;
+  const { start: startInTerminal } = yield* makeTerminalCommandStarter;
 
   const observeTerminalCompletion = Effect.fn("ProjectSetupScriptRunner.observeTerminalCompletion")(
     function* (input: {
@@ -387,57 +560,6 @@ export const make = Effect.gen(function* () {
         lineEditor = true;
       });
       return { completion, unsubscribe, flushPartialLine, abandon, expectLineEditor };
-    },
-  );
-
-  // Input typed during shell startup can be read by an rc-file prompt (fnm, nvm) instead of the
-  // shell, which loses the command. Subscribe before the terminal opens so no activity is missed.
-  const watchShellReadiness = Effect.fn("ProjectSetupScriptRunner.watchShellReadiness")(
-    function* (input: {
-      readonly threadId: string;
-      readonly terminalId: string;
-      readonly onStartupPrompt: Effect.Effect<void>;
-    }) {
-      const outcome = yield* Deferred.make<"ready" | "exited">();
-      let reading = false;
-      let carry = "";
-      let busy = false;
-      let activity = 0;
-      const unsubscribe = yield* terminalManager.subscribe((event) => {
-        if (event.threadId !== input.threadId || event.terminalId !== input.terminalId) {
-          return Effect.void;
-        }
-        activity += 1;
-        // A new shell process starts idle; the manager resets its subprocess state without an event.
-        if (event.type === "started" || event.type === "restarted") {
-          busy = false;
-          reading = false;
-          carry = "";
-        }
-        if (event.type === "activity") busy = event.hasRunningSubprocess;
-        if (event.type === "output") {
-          const text = carry + event.data;
-          carry = text.slice(-(BRACKETED_PASTE_ON.length - 1));
-          reading = lineEditorReading(text, reading);
-        }
-        if (event.type === "exited" || event.type === "closed") {
-          return Deferred.succeed(outcome, "exited").pipe(Effect.asVoid);
-        }
-        return reading ? Deferred.succeed(outcome, "ready").pipe(Effect.asVoid) : Effect.void;
-      });
-      // A startup prompt runs as a child process, so a busy shell keeps waiting for the user.
-      const quiet = Effect.gen(function* () {
-        while (true) {
-          const seen = activity;
-          yield* Effect.sleep(SHELL_QUIET_FALLBACK);
-          if (activity !== seen) continue;
-          if (!busy) return "quiet" as const;
-          yield* input.onStartupPrompt;
-        }
-      });
-      // Restored history can hold a previous shell's line editor state, so only live output counts.
-      const wait = Deferred.await(outcome).pipe(Effect.raceFirst(quiet));
-      return { wait, unsubscribe };
     },
   );
 
@@ -564,119 +686,61 @@ export const make = Effect.gen(function* () {
             onOutputLine: observe.onOutputLine,
           })
         : undefined;
-    const readiness = yield* watchShellReadiness({
+    const started = yield* startInTerminal({
       threadId: input.threadId,
       terminalId,
-      onStartupPrompt: observed?.flushPartialLine ?? Effect.void,
-    });
-    const { completionShell, commandLine, shellPid } = yield* Effect.gen(function* () {
-      const opened = yield* terminalManager
-        .open(
-          {
-            threadId: input.threadId,
-            terminalId,
-            stopOnSettle: script.stopOnSettle ?? false,
-            cwd,
-            worktreePath: input.worktreePath,
-            env: { ...env, NO_COLOR: "1", FORCE_COLOR: "0" },
-          },
-          { closeOnInterrupt: true },
-        )
-        .pipe(
-          Effect.zipWith(
-            terminalManager
-              .getShell({ threadId: input.threadId, terminalId })
-              .pipe(Effect.catchTags({ TerminalNotRunningError: () => Effect.succeed(null) })),
-            (snapshot, shell) => ({ shell, pid: snapshot.pid }),
-          ),
-          Effect.mapError(
-            (cause) =>
-              new ProjectSetupScriptOperationError({
-                ...errorContext,
-                operation: "openTerminal",
-                cause,
-              }),
-          ),
-        );
-      const { shell } = opened;
-      if (shell === null) {
-        yield* observed?.abandon() ?? Effect.void;
-        return { completionShell: null, commandLine: null, shellPid: null };
-      }
-      const completionShell = resolveCompletionShell(shell);
-      let commandLine = script.command;
-      if (observe && completionToken) {
-        if (completionShell === null) {
-          yield* terminalManager.closeIdle({ threadId: input.threadId, terminalId });
-          return yield* new ProjectSetupScriptUnsupportedShellError({ shell });
-        }
-        commandLine = wrapCommandForCompletion(
-          script.command,
-          completionShell,
-          completionSentinel(completionToken),
-        );
-      }
-      echoedWrapperLines.push(...commandLine.split("\r").filter((line) => line.length > 0));
-      return { completionShell, commandLine, shellPid: opened.pid };
-    }).pipe(
-      Effect.onError(() =>
-        Effect.sync(() => {
-          observed?.unsubscribe();
-          readiness.unsubscribe();
-        }),
-      ),
-    );
-
-    // Return once the terminal exists so callers can show it while a startup prompt waits.
-    // PowerShell and cmd have no line-editor signal.
-    const commandWriter = yield* (
-      completionShell === "powershell" || completionShell === null
-        ? Effect.succeed("ready" as const)
-        : readiness.wait.pipe(
-            Effect.tap((shell) =>
-              shell === "ready" ? (observed?.expectLineEditor ?? Effect.void) : Effect.void,
-            ),
-          )
-    ).pipe(
-      Effect.flatMap(
-        Effect.fnUntraced(function* (shell) {
-          if (shell === "exited" || commandLine === null) return false;
-          const writeInput = {
-            threadId: input.threadId,
-            terminalId,
-            // A shell that exited before this write would otherwise drop it without an error.
-            ...(shellPid === null ? {} : { expectedPid: shellPid }),
-            // macOS zsh garbles long typed-ahead multiline input; a live line editor takes it as one paste.
-            data: projectScriptTerminalInput(
-              shell === "ready" && completionShell === "posix" && commandLine.includes("\r")
-                ? `\x1b[200~${commandLine.replaceAll("\r", "\n")}\x1b[201~`
-                : commandLine,
-            ),
-          };
-          if (input.canWriteCommand === undefined) {
-            yield* terminalManager.write(writeInput);
-            return true;
+      stopOnSettle: script.stopOnSettle ?? false,
+      closeOnInterrupt: true,
+      cwd,
+      worktreePath: input.worktreePath,
+      env: { ...env, NO_COLOR: "1", FORCE_COLOR: "0" },
+      command: script.command,
+      logContext: errorContext,
+      ...(input.canWriteCommand === undefined ? {} : { canWriteCommand: input.canWriteCommand }),
+      ...(observed
+        ? {
+            onStartupPrompt: observed.flushPartialLine,
+            onWriteFailed: observed.abandon(),
+            onWriteRefused: observed.abandon(true),
+            onLineEditor: observed.expectLineEditor,
           }
-          const written = yield* terminalManager.writeAuthorized(writeInput, input.canWriteCommand);
-          if (!written) yield* observed?.abandon(true) ?? Effect.void;
-          return written;
-        }),
+        : {}),
+      prepareCommand: Effect.fn("ProjectSetupScriptRunner.prepareCommand")(function* (
+        completionShell: CompletionShell | null,
+        shell: string,
+      ) {
+        let commandLine = script.command;
+        if (observe && completionToken) {
+          if (completionShell === null) {
+            yield* terminalManager.closeIdle({ threadId: input.threadId, terminalId });
+            return yield* new ProjectSetupScriptUnsupportedShellError({ shell });
+          }
+          commandLine = wrapCommandForCompletion(
+            script.command,
+            completionShell,
+            completionSentinel(completionToken),
+          );
+        }
+        echoedWrapperLines.push(...commandLine.split("\r").filter((line) => line.length > 0));
+        return commandLine;
+      }),
+    }).pipe(
+      Effect.mapError((cause) =>
+        cause._tag === "ProjectSetupScriptUnsupportedShellError"
+          ? cause
+          : new ProjectSetupScriptOperationError({
+              ...errorContext,
+              operation: "openTerminal",
+              cause,
+            }),
       ),
-      Effect.catchCause((cause) =>
-        Effect.logWarning("project script command was not written", {
-          ...errorContext,
-          terminalId,
-          cause,
-        }).pipe(Effect.andThen(observed?.abandon() ?? Effect.void), Effect.as(false)),
-      ),
-      Effect.ensuring(Effect.sync(() => readiness.unsubscribe())),
-      Effect.forkIn(serviceScope),
+      Effect.onError(() => Effect.sync(() => observed?.unsubscribe())),
     );
 
     const completion = observed?.completion.pipe(
       Effect.onInterrupt(() =>
-        Fiber.interrupt(commandWriter).pipe(
-          Effect.andThen(Effect.sync(() => readiness.unsubscribe())),
+        Fiber.interrupt(started.writer).pipe(
+          Effect.andThen(Effect.sync(() => started.unsubscribe())),
           Effect.andThen(terminalManager.close({ threadId: input.threadId, terminalId })),
           Effect.ignore,
         ),
@@ -709,7 +773,7 @@ export const make = Effect.gen(function* () {
       cwd,
       async: script.async !== false,
       ...(completion ? { completion } : {}),
-      commandWritten: Fiber.await(commandWriter).pipe(
+      commandWritten: Fiber.await(started.writer).pipe(
         Effect.map((exit) => Exit.isSuccess(exit) && exit.value),
       ),
     } as const;

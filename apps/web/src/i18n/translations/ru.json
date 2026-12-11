@@ -24792,6 +24792,66 @@
   "39b83a62239554fc": "Сбросить направление шкал лимитов использования к значению по умолчанию",
   "1d28859f957f9a4b": "Израсходовано",
   "4817dcff4ca87b3a": ["К этому моменту израсходовано ", ["elapsed"], "%"],
+  "8d7554db3ddf731b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Started ", ["count"], " terminal command"],
+        "other": ["Started ", ["count"], " terminal commands"]
+      }
+    ]
+  ],
+  "b543cfd4d274377e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to start ", ["count"], " terminal command"],
+        "other": ["Tried to start ", ["count"], " terminal commands"]
+      }
+    ]
+  ],
+  "eed6e443fe07ff74": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Read ", ["count"], " terminal"],
+        "other": ["Read ", ["count"], " terminals"]
+      }
+    ]
+  ],
+  "25ec8ef8f4cb7d8c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to read ", ["count"], " terminal"],
+        "other": ["Tried to read ", ["count"], " terminals"]
+      }
+    ]
+  ],
+  "4d5dfeb72c7dd5b6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Stopped ", ["count"], " terminal command"],
+        "other": ["Stopped ", ["count"], " terminal commands"]
+      }
+    ]
+  ],
+  "566b12fa442d8e22": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to stop ", ["count"], " terminal command"],
+        "other": ["Tried to stop ", ["count"], " terminal commands"]
+      }
+    ]
+  ],
   "7c7f3fb4d7300bb8": "Import Claude session…",
   "db3c90fe94ca0ca6": "Continue a Claude Code session by its ID or title",
   "34dfad9ec9841399": "Could not search Claude sessions.",
