@@ -23312,6 +23312,10 @@
   "39b83a62239554fc": "Richtung der Nutzungslimit-Balken auf Standard zurücksetzen",
   "1d28859f957f9a4b": "Verbraucht",
   "4817dcff4ca87b3a": [["elapsed"], " % sollten jetzt verbraucht sein"],
+  "c13eacff748c818e": "Nachricht lösen",
+  "e7f022b49476cf3f": "Nachricht anheften",
+  "d50992f8bd7c9e97": "Angeheftete Nachricht",
+  "561bc45095355cf1": "Zur Nachricht springen",
   "2163e875545d0127": "Failed to restart agent session",
   "160ed71246ed9f1a": "Failed to refresh providers",
   "aa130182715b4eed": [
