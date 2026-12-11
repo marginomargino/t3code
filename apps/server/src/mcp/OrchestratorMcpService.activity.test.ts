@@ -1525,6 +1525,7 @@ it("provider-run subagents are read-only to sends; delegate_task children are no
           getTimelinePage: () =>
             Effect.succeed({ items: [], totalItems: 0, hasMore: false, hasEarlier: false }),
           getRunCount: () => Effect.succeed(1),
+          getThreadUsage: () => Effect.succeed({ total: emptyTokenUsageTotals, runs: [] }),
           listProjectThreads: () => Effect.succeed([...threads.keys()].map(shell)),
           getShellSnapshot: () =>
             Effect.succeed({ threads: [...threads.keys()].map(shell) } as never),
