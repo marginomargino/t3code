@@ -23240,6 +23240,23 @@
   "39b83a62239554fc": "Restablecer la dirección de las barras de límites de uso al valor predeterminado",
   "1d28859f957f9a4b": "Usado",
   "4817dcff4ca87b3a": ["Debería haberse usado un ", ["elapsed"], "% a estas alturas"],
+  "8dac9095d5686cc0": ["Filter threads: ", ["projects"], " on ", ["environment"]],
+  "43ce76ce529e969b": ["Filter threads by project: ", ["projects"]],
+  "2ab9120108217066": ["Filter threads by environment: ", ["environment"]],
+  "f90f0350d232b28f": "Filter threads",
+  "ea16907f91bcccfb": "Search environments and projects",
+  "fa78bbd121a6c095": "Search environments and projects...",
+  "0e24662f4892118c": "No matching environments or projects.",
+  "addd76a85e2fd0fa": [
+    "No threads on ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " yet"
+  ],
+  "5d43b696c498ec9b": "Mostrar todos los entornos",
+  "68ae30bc9d86403f": ["Filter by ", ["environment"]],
   "1570bad2a868e850": "The model could not search your threads.",
   "0b191013ae492a86": "AI thread search failed",
   "367fab878cfd0424": "No matching threads",

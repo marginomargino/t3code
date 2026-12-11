@@ -34,6 +34,9 @@ import {
   groupSidebarThreadsByProject,
   threadGroupDestinations,
   withoutRemovedCheckout,
+  olderSettledScopes,
+  projectGroupHasEnvironment,
+  resolveSidebarEnvironmentScopeId,
 } from "./Sidebar.logic";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import {
@@ -993,24 +996,97 @@ describe("Working shelf (beta)", () => {
   });
 });
 
+describe("sidebar environment scope helpers", () => {
+  const envA = EnvironmentId.make("env-a");
+  const envB = EnvironmentId.make("env-b");
+
+  it.each([
+    ["no stored scope", null, [envA, envB], null],
+    ["a known environment", "env-b", [envA, envB], envB],
+    ["an environment that is gone", "env-c", [envA, envB], null],
+    ["a single environment", "env-a", [envA], null],
+  ])(
+    "resolves the stored environment scope for %s",
+    (_label, storedId, environmentIds, expected) => {
+      expect(resolveSidebarEnvironmentScopeId(storedId, environmentIds)).toBe(expected);
+    },
+  );
+
+  it("tells whether a project group has a copy in an environment", () => {
+    const group = { memberProjectRefs: [{ environmentId: "env-a" }] };
+    expect(projectGroupHasEnvironment(group, "env-a")).toBe(true);
+    expect(projectGroupHasEnvironment(group, "env-b")).toBe(false);
+  });
+
+  it.each([
+    [
+      "no scope",
+      null,
+      [
+        { environmentId: envA, projectIds: null },
+        { environmentId: envB, projectIds: null },
+      ],
+    ],
+    [
+      "one environment",
+      { environmentId: envB, projectKeys: null },
+      [{ environmentId: envB, projectIds: null }],
+    ],
+    [
+      "a project group within one environment",
+      { environmentId: envA, projectKeys: new Set(["env-a:repo", "env-b:repo"]) },
+      [{ environmentId: envA, projectIds: ["repo"] }],
+    ],
+  ])("pages older settled threads for %s", (_label, scope, expected) => {
+    expect(olderSettledScopes([envA, envB], scope)).toEqual(expected);
+  });
+});
+
 describe("resolveSidebarRouteReveal", () => {
-  const scopedProjectKeys = new Set(["environment-test:project-scoped"]);
+  const scope = {
+    environmentId: null,
+    projectKeys: new Set(["environment-test:project-scoped"]),
+  };
   const hidden = makeThreadFixture({ projectId: ProjectId.make("project-other") });
   const hiddenKey = "environment-test:thread-test";
   const findThread = (key: string) => (key === hiddenKey ? hidden : undefined);
+  const reveal = (revealScope: Parameters<typeof resolveSidebarRouteReveal>[0]["scope"]) =>
+    resolveSidebarRouteReveal({
+      reveal: { observedKey: "environment-test:other", pendingKey: null },
+      routeKey: hiddenKey,
+      routeKeyInPlace: false,
+      isSearching: false,
+      scope: revealScope,
+      delegatedUnderParent: new Set(),
+      findThread,
+    });
 
   it("widens the scope for a newly opened thread the scope hides", () => {
+    const result = reveal(scope);
+    expect({
+      pendingKey: result.pendingKey,
+      widensScope: result.widensEnvironment || result.widensProject,
+    }).toEqual({ pendingKey: hiddenKey, widensScope: true });
+    expect(result).toEqual({
+      pendingKey: hiddenKey,
+      widensEnvironment: false,
+      widensProject: true,
+    });
+  });
+
+  it("widens only the environment when the environment scope hides the thread", () => {
     expect(
-      resolveSidebarRouteReveal({
-        reveal: { observedKey: "environment-test:other", pendingKey: null },
-        routeKey: hiddenKey,
-        routeKeyInPlace: false,
-        isSearching: false,
-        scopedProjectKeys,
-        delegatedUnderParent: new Set(),
-        findThread,
+      reveal({ environmentId: EnvironmentId.make("environment-other"), projectKeys: null }),
+    ).toEqual({ pendingKey: hiddenKey, widensEnvironment: true, widensProject: false });
+  });
+
+  it("keeps the environment scope when only the project scope hides the thread", () => {
+    expect(
+      reveal({
+        environmentId: EnvironmentId.make("environment-test"),
+        projectKeys: scope.projectKeys,
       }),
-    ).toEqual({ pendingKey: hiddenKey, widensScope: true });
+    ).toEqual({ pendingKey: hiddenKey, widensEnvironment: false, widensProject: true });
   });
 });
 
