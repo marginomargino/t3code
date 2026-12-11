@@ -371,11 +371,11 @@ export const makeTerminalCommandStarter = Effect.gen(function* () {
           { closeOnInterrupt: input.closeOnInterrupt ?? false },
         )
         .pipe(
-          Effect.flatMap((snapshot) =>
-            terminalManager.getShell(target).pipe(
-              Effect.catchTags({ TerminalNotRunningError: () => Effect.succeed(null) }),
-              Effect.map((shell) => ({ shell, pid: snapshot.pid })),
-            ),
+          Effect.zipWith(
+            terminalManager
+              .getShell(target)
+              .pipe(Effect.catchTags({ TerminalNotRunningError: () => Effect.succeed(null) })),
+            (snapshot, shell) => ({ shell, pid: snapshot.pid }),
           ),
         );
       const { shell } = opened;
