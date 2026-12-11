@@ -191,6 +191,8 @@ export interface PartitionThreadListInput<T extends PartitionableThread> {
   readonly workingShelfEnabled?: boolean | undefined;
   /** Boring mode: sort active threads by user's latest message instead of order key. */
   readonly sortActiveBySend?: boolean | undefined;
+  /** Sort Active by latest return even without the Working shelf. */
+  readonly sortActiveByReturn?: boolean | undefined;
   readonly isWorking?: ((thread: T) => boolean) | undefined;
   readonly inboxReturnAt?: ((thread: T) => number | undefined) | undefined;
   readonly sortSettled?: ((threads: readonly T[]) => readonly T[]) | undefined;
@@ -274,7 +276,7 @@ export function partitionThreadList<T extends PartitionableThread>(
   const activeThreads = adjacentGroupMembers(
     input.sortActiveBySend
       ? sortWorkingThreadsBySend(active)
-      : workingShelfEnabled
+      : workingShelfEnabled || input.sortActiveByReturn === true
         ? sortInboxThreadsByReturn(active, input.inboxReturnAt, visibleThreads)
         : sortActiveThreadsByOrderKey(active, undefined, visibleThreads),
   );
