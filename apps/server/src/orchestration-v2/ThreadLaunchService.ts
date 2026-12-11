@@ -1599,7 +1599,7 @@ const make = Effect.gen(function* () {
                   .message({ threadId: candidateThreadId, ordinal: 1 })
                   .pipe(Effect.mapError(mapError(input, "dispatch-message", candidateThreadId)))),
               text: input.initialMessage.text,
-                ...(input.initialMessage.shellCommand === true ? { shellCommand: true } : {}),
+              ...(input.initialMessage.shellCommand === true ? { shellCommand: true } : {}),
               ...(input.initialMessage.scheduledTaskId === undefined
                 ? {}
                 : { scheduledTaskId: input.initialMessage.scheduledTaskId }),
@@ -1673,7 +1673,7 @@ const make = Effect.gen(function* () {
         // claim that carried none, takes it in a command of its own.
         let accepted = claimed;
         if (!claimed.storedEvents.some((stored) => stored.event.type === "run.created")) {
-            const messageCommandId = initialMessageCommandId(input.commandId);
+          const messageCommandId = initialMessageCommandId(input.commandId);
           const messageReceipt = yield* readReceipt(input, messageCommandId);
           messageWasAlreadyAccepted = Option.isSome(messageReceipt);
           accepted = yield* threads

@@ -6086,8 +6086,8 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
           const inheritedWindowPlan = yield* retainedWindowRows(
             forkedFrom.threadId,
             {
-            ...sourceWindow,
-            rowLimit: sourceWindow.suppressLocal ? 0 : sourceWindow.rowLimit,
+              ...sourceWindow,
+              rowLimit: sourceWindow.suppressLocal ? 0 : sourceWindow.rowLimit,
             },
             // A fork copies its source's flag, and inherits only items from before it forked.
             projection.thread.hasShellCommands === true,
@@ -11576,12 +11576,12 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
           ...(() => {
             const runActivity = {
               status:
-            row.activity_run_status === "preparing" ||
-            row.activity_run_status === "starting" ||
-            row.activity_run_status === "running" ||
-            row.activity_run_status === "waiting"
-              ? row.activity_run_status
-              : null,
+                row.activity_run_status === "preparing" ||
+                row.activity_run_status === "starting" ||
+                row.activity_run_status === "running" ||
+                row.activity_run_status === "waiting"
+                  ? row.activity_run_status
+                  : null,
               startedAt:
                 row.activity_run_started_at === null
                   ? null

@@ -669,11 +669,11 @@ export const layerExecutor: Layer.Layer<
             return userShellCommands.stopThread(effect.threadId).pipe(
               Effect.andThen(
                 Effect.partition(
-              [
-                resourceCleanup.cleanupTerminals(effect.threadId),
-                resourceCleanup.cleanupDevices(effect.threadId),
-              ],
-              (cleanup) => cleanup,
+                  [
+                    resourceCleanup.cleanupTerminals(effect.threadId),
+                    resourceCleanup.cleanupDevices(effect.threadId),
+                  ],
+                  (cleanup) => cleanup,
                 ),
               ),
               Effect.flatMap(([, [failure]]) =>

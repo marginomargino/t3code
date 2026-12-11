@@ -726,12 +726,12 @@ function ShellCommandMessageRow({ row }: { row: Extract<TimelineRow, { kind: "me
           >
             {copyableOutput ? (
               <div className="absolute end-1 top-1 flex flex-col">
-              <MessageCopyButton
-                text={outputText}
-                label={gt`Copy output`}
-                size="icon-xs"
-                variant="ghost"
-              />
+                <MessageCopyButton
+                  text={outputText}
+                  label={gt`Copy output`}
+                  size="icon-xs"
+                  variant="ghost"
+                />
                 <ShellOutputSizeToggle
                   tall={tallOutput}
                   onToggle={() => setTallOutput((value) => !value)}

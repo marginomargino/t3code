@@ -693,12 +693,12 @@ describe("ChatMarkdown streaming", () => {
   });
 
   const shellBlockActions = () => ({
-      runCommand: vi.fn(),
-      editCommand: vi.fn(),
-      runInTerminal: vi.fn(),
-      editInTerminal: vi.fn(),
-      copyToTerminal: vi.fn(),
-      canCopyToTerminal: vi.fn(() => false),
+    runCommand: vi.fn(),
+    editCommand: vi.fn(),
+    runInTerminal: vi.fn(),
+    editInTerminal: vi.fn(),
+    copyToTerminal: vi.fn(),
+    canCopyToTerminal: vi.fn(() => false),
   });
   const shellBlockMessage =
     (actions: ReturnType<typeof shellBlockActions>) =>
@@ -711,9 +711,9 @@ describe("ChatMarkdown streaming", () => {
       />
     );
   const clickMenuAction = async (container: HTMLElement, name: string) => {
-      await userEvent.click(menuButtons(container)[0]!);
-      await userEvent.click(page.getByRole("menuitem", { name }));
-    };
+    await userEvent.click(menuButtons(container)[0]!);
+    await userEvent.click(page.getByRole("menuitem", { name }));
+  };
 
   it("offers the command actions on untagged `! cmd` blocks once they finish", async () => {
     setup();

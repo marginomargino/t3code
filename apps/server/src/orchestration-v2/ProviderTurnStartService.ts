@@ -1529,12 +1529,12 @@ export const layer: Layer.Layer<
       const messageText =
         shellPrompt?.text ??
         withMessageSenderNote(
-        providerMessage,
-        projectComposerContextForProvider({
-          text: providerMessage.text,
-          records: providerMessage.context?.records ?? [],
-        }),
-      );
+          providerMessage,
+          projectComposerContextForProvider({
+            text: providerMessage.text,
+            records: providerMessage.context?.records ?? [],
+          }),
+        );
       const promptAttachments = shellPrompt?.attachments ?? providerMessage.attachments;
       const slashCommand = isSlashCommandMessage(providerMessage);
       const goalDriver =

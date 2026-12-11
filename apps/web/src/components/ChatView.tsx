@@ -565,15 +565,15 @@ function createPromptHistoryReader(input: {
     return {
       entries: buildComposerPromptHistoryEntries(
         withStoppedShellCommands(
-        currentEntries.flatMap((entry) =>
-          entry.kind === "message" &&
-          (gap === undefined ||
-            entry.projectedItem === undefined ||
-            entry.projectedItem.item.ordinal >= gap.ordinal)
-            ? [entry.message]
-            : [],
+          currentEntries.flatMap((entry) =>
+            entry.kind === "message" &&
+            (gap === undefined ||
+              entry.projectedItem === undefined ||
+              entry.projectedItem.item.ordinal >= gap.ordinal)
+              ? [entry.message]
+              : [],
+          ),
         ),
-      ),
         options,
       ),
       earlier:
@@ -1933,10 +1933,10 @@ export default function ChatView(props: ChatViewProps) {
       ? []
       : [
           {
-        id: message.id,
-        kind: "message",
-        createdAt: message.createdAt,
-        message,
+            id: message.id,
+            kind: "message",
+            createdAt: message.createdAt,
+            message,
           } as const,
         ],
   );
@@ -3816,7 +3816,7 @@ export default function ChatView(props: ChatViewProps) {
     null;
   // A new thread's draft shows only the command it is sending; it has nothing queued yet.
   const queuedRunsControl = activeThread ? (
-      <>
+    <>
       <ShellCommandsControl
         environmentId={activeThread.environmentId}
         rows={shellCommands}
@@ -3847,8 +3847,8 @@ export default function ChatView(props: ChatViewProps) {
           onImageExpand={onExpandDraftImage}
         />
       ) : null}
-      </>
-    ) : null;
+    </>
+  ) : null;
   const resendAfterWorkLocally = () => {
     setWorkLocallyResendDraftId(null);
     void onComposerSendStable();

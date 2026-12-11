@@ -3684,19 +3684,19 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           ...(isShellCommandMessage(queuedMessage)
             ? (shellBatchDelivery ?? [])
             : [
-          {
+                {
                   type: "turn-item.updated" as const,
-            threadId,
-            runId: queuedRun.id,
-            nodeId: rootNodeId,
-            providerInstanceId: queuedRun.providerInstanceId,
-            occurredAt: now,
-            payload: notificationTurnItem(
-              userTurnItem,
-              queuedMessage,
-              yield* notificationTasks(threadId, queuedMessage, projection.subagents),
-            ),
-          },
+                  threadId,
+                  runId: queuedRun.id,
+                  nodeId: rootNodeId,
+                  providerInstanceId: queuedRun.providerInstanceId,
+                  occurredAt: now,
+                  payload: notificationTurnItem(
+                    userTurnItem,
+                    queuedMessage,
+                    yield* notificationTasks(threadId, queuedMessage, projection.subagents),
+                  ),
+                },
               ]),
           {
             type: "run.updated",
@@ -3725,13 +3725,13 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           })),
           ...(scheduledCommand === null
             ? [
-          {
-            // A restart can return this run to the queue after its previous start effect was cancelled.
-            id: `effect:${commandId}:provider-turn.start:${queuedRun.id}:${yield* idAllocator.allocate.event({ threadId, commandId })}`,
-            commandId,
-            threadId,
+                {
+                  // A restart can return this run to the queue after its previous start effect was cancelled.
+                  id: `effect:${commandId}:provider-turn.start:${queuedRun.id}:${yield* idAllocator.allocate.event({ threadId, commandId })}`,
+                  commandId,
+                  threadId,
                   request: { type: "provider-turn.start" as const, runId: queuedRun.id },
-          },
+                },
               ]
             : scheduledCommand.effects),
         ],
@@ -9110,17 +9110,17 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             );
       // A queued command runs on the server, whatever the provider supports.
       if (!shellCommand) {
-      const queuedCapabilities =
-        selectedProviderSession?.capabilities ??
-        (yield* queuedAdapter.getCapabilities().pipe(mapDispatchError(command)));
-      yield* mapDispatchError(command)(
-        commandPolicy.ensureQueuedMessages({
-          commandId: command.commandId,
-          threadId: command.threadId,
-          providerInstanceId: modelSelection.instanceId,
-          capabilities: queuedCapabilities,
-        }),
-      );
+        const queuedCapabilities =
+          selectedProviderSession?.capabilities ??
+          (yield* queuedAdapter.getCapabilities().pipe(mapDispatchError(command)));
+        yield* mapDispatchError(command)(
+          commandPolicy.ensureQueuedMessages({
+            commandId: command.commandId,
+            threadId: command.threadId,
+            providerInstanceId: modelSelection.instanceId,
+            capabilities: queuedCapabilities,
+          }),
+        );
       }
       const queuedProviderThread: OrchestrationV2ProviderThread = targetProviderThread ?? {
         id: idAllocator.derive.providerThread({
@@ -9887,19 +9887,19 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       });
       // A command that has yet to run joins the transcript once its result is delivered.
       if (!shellCommand || shellResultDelivery) {
-      yield* emitEvent({
-        type: "turn-item.updated",
-        threadId: command.threadId,
-        runId,
-        nodeId: rootNodeId,
-        providerInstanceId: modelSelection.instanceId,
-        occurredAt: now,
-        payload: notificationTurnItem(
-          turnItem,
-          message,
-          yield* notificationTasks(command.threadId, message, projection.subagents),
-        ),
-      });
+        yield* emitEvent({
+          type: "turn-item.updated",
+          threadId: command.threadId,
+          runId,
+          nodeId: rootNodeId,
+          providerInstanceId: modelSelection.instanceId,
+          occurredAt: now,
+          payload: notificationTurnItem(
+            turnItem,
+            message,
+            yield* notificationTasks(command.threadId, message, projection.subagents),
+          ),
+        });
       }
       if (shellResultDelivery) {
         yield* emitDeliveredUserShellItem({
@@ -9970,8 +9970,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             now,
           });
         } else {
-        yield* Ref.update(effects, (existing) => [...existing, pendingEffect]);
-      }
+          yield* Ref.update(effects, (existing) => [...existing, pendingEffect]);
+        }
       }
       return;
     }
@@ -10982,19 +10982,19 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       payload: message,
     });
     if (!shellCommand || shellResultDelivery) {
-    yield* emitEvent({
-      type: "turn-item.updated",
-      threadId: command.threadId,
-      runId,
-      nodeId: rootNodeId,
-      providerInstanceId: modelSelection.instanceId,
-      occurredAt: now,
-      payload: notificationTurnItem(
-        turnItem,
-        message,
-        yield* notificationTasks(command.threadId, message, projection.subagents),
-      ),
-    });
+      yield* emitEvent({
+        type: "turn-item.updated",
+        threadId: command.threadId,
+        runId,
+        nodeId: rootNodeId,
+        providerInstanceId: modelSelection.instanceId,
+        occurredAt: now,
+        payload: notificationTurnItem(
+          turnItem,
+          message,
+          yield* notificationTasks(command.threadId, message, projection.subagents),
+        ),
+      });
     }
     if (shellResultDelivery) {
       yield* emitDeliveredUserShellItem({
@@ -14162,25 +14162,25 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         ? normalizeShellCommandMessageText(command.text)
         : command.text;
     if (queuedMessage.shellCommand !== true) {
-    yield* ensureGoalCommandSupported(
-      command,
-      { text: command.text, attachments: command.attachments ?? queuedMessage.attachments },
-      modelSelection.instanceId,
-    );
-    const editProblem =
-      queuedRun.outputSchema === undefined
-        ? null
-        : outputRequestProblem(queuedRun.outputSchema, {
-            text: command.text,
-            attachments: command.attachments ?? queuedMessage.attachments,
-          });
-    if (editProblem !== null) {
-      return yield* new OrchestratorDispatchError({
-        commandId: command.commandId,
-        commandType: command.type,
-        cause: editProblem,
-      });
-    }
+      yield* ensureGoalCommandSupported(
+        command,
+        { text: command.text, attachments: command.attachments ?? queuedMessage.attachments },
+        modelSelection.instanceId,
+      );
+      const editProblem =
+        queuedRun.outputSchema === undefined
+          ? null
+          : outputRequestProblem(queuedRun.outputSchema, {
+              text: command.text,
+              attachments: command.attachments ?? queuedMessage.attachments,
+            });
+      if (editProblem !== null) {
+        return yield* new OrchestratorDispatchError({
+          commandId: command.commandId,
+          commandType: command.type,
+          cause: editProblem,
+        });
+      }
     }
     const queuedTurnItem = projection.turnItems.find(
       (candidate) => candidate.type === "user_message" && candidate.messageId === queuedMessage.id,
@@ -15991,15 +15991,15 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         message: "Run interrupted before provider start",
       };
       for (const payload of reachedNoAgent ? [] : [interruptRequestItem, interruptResultItem]) {
-      yield* emitEvent({
-        type: "turn-item.updated",
-        threadId: command.threadId,
-        runId: run.id,
-        nodeId: rootNode.id,
-        providerInstanceId: run.providerInstanceId,
-        occurredAt: now,
+        yield* emitEvent({
+          type: "turn-item.updated",
+          threadId: command.threadId,
+          runId: run.id,
+          nodeId: rootNode.id,
+          providerInstanceId: run.providerInstanceId,
+          occurredAt: now,
           payload,
-      });
+        });
       }
       const preparationItem = projection.turnItems.find(
         (

@@ -3953,8 +3953,8 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
           function* (steerInput: ProviderAdapter.ProviderAdapterV2SteerInput) {
             yield* steerActiveTurn(
               steerInput.providerTurnId,
-                    steerInput.message.text,
-                    steerInput.message.attachments,
+              steerInput.message.text,
+              steerInput.message.attachments,
               steerInput.message.messageId,
             );
           },

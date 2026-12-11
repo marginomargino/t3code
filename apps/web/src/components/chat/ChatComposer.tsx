@@ -1551,7 +1551,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         shellCommandsAvailable: shellMode.canEnterShellMode,
       });
     } else {
-    setComposerDraftPrompt(composerDraftTarget, nextPrompt);
+      setComposerDraftPrompt(composerDraftTarget, nextPrompt);
     }
     const nextCursor = collapseExpandedComposerCursor(nextPrompt, nextPrompt.length);
     setComposerCursor(nextCursor);
@@ -1603,7 +1603,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
 
   const setPrompt = (nextPrompt: string, options?: { readonly shellMode?: boolean }) => {
     if (!shellMode.active) {
-    setComposerDraftPrompt(composerDraftTarget, nextPrompt);
+      setComposerDraftPrompt(composerDraftTarget, nextPrompt);
       return;
     }
     setComposerDraftPrompt(composerDraftTarget, nextPrompt, {
@@ -2189,56 +2189,56 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       return false;
     }
     if (!shellMode.active) {
-    const next = replaceTextRange(promptRef.current, rangeStart, rangeEnd, replacement);
-    const nextCursor = collapseExpandedComposerCursor(
-      next.text,
-      options?.expandedCursorAfterReplace ?? next.cursor,
-      isLiteralPendingAnswer,
-    );
-    const nextExpandedCursor = expandCollapsedComposerCursor(
-      next.text,
-      nextCursor,
-      isLiteralPendingAnswer,
-    );
-    if (options?.citationComment) {
-      composerEditorRef.current?.requestCitationComment({
-        previousValue: currentText,
-        value: next.text,
-        citationStart: options.citationComment.start,
-        sourceAnchor: options.citationComment.sourceAnchor,
-        insertedSpaces: options.citationComment.insertedSpaces,
-      });
-    }
-    promptRef.current = next.text;
-    pendingPromptCursorRef.current = {
-      targetKey: attachmentTargetKeyRef.current,
-      prompt: next.text,
-      expandedCursor: nextExpandedCursor,
-    };
-    const activePendingQuestion = activePendingProgress?.activeQuestion;
-    if (activePendingQuestion && activePendingUserInput) {
-      onChangeActivePendingUserInputCustomAnswer(
-        activePendingQuestion.id,
+      const next = replaceTextRange(promptRef.current, rangeStart, rangeEnd, replacement);
+      const nextCursor = collapseExpandedComposerCursor(
         next.text,
-        nextCursor,
-        nextExpandedCursor,
+        options?.expandedCursorAfterReplace ?? next.cursor,
         isLiteralPendingAnswer,
       );
-    } else {
-      setPrompt(next.text);
-      onTypingGuardDraftChange();
-    }
-    setComposerCursor(nextCursor);
-    setComposerTrigger(
-      isLiteralPendingAnswer ? null : detectComposerTrigger(next.text, nextExpandedCursor),
-    );
-    if (options?.focusEditorAfterReplace !== false) {
-      window.requestAnimationFrame(() => {
-        if (promptRef.current !== next.text) return;
-        composerEditorRef.current?.focusAt(nextCursor);
-      });
-    }
-    return true;
+      const nextExpandedCursor = expandCollapsedComposerCursor(
+        next.text,
+        nextCursor,
+        isLiteralPendingAnswer,
+      );
+      if (options?.citationComment) {
+        composerEditorRef.current?.requestCitationComment({
+          previousValue: currentText,
+          value: next.text,
+          citationStart: options.citationComment.start,
+          sourceAnchor: options.citationComment.sourceAnchor,
+          insertedSpaces: options.citationComment.insertedSpaces,
+        });
+      }
+      promptRef.current = next.text;
+      pendingPromptCursorRef.current = {
+        targetKey: attachmentTargetKeyRef.current,
+        prompt: next.text,
+        expandedCursor: nextExpandedCursor,
+      };
+      const activePendingQuestion = activePendingProgress?.activeQuestion;
+      if (activePendingQuestion && activePendingUserInput) {
+        onChangeActivePendingUserInputCustomAnswer(
+          activePendingQuestion.id,
+          next.text,
+          nextCursor,
+          nextExpandedCursor,
+          isLiteralPendingAnswer,
+        );
+      } else {
+        setPrompt(next.text);
+        onTypingGuardDraftChange();
+      }
+      setComposerCursor(nextCursor);
+      setComposerTrigger(
+        isLiteralPendingAnswer ? null : detectComposerTrigger(next.text, nextExpandedCursor),
+      );
+      if (options?.focusEditorAfterReplace !== false) {
+        window.requestAnimationFrame(() => {
+          if (promptRef.current !== next.text) return;
+          composerEditorRef.current?.focusAt(nextCursor);
+        });
+      }
+      return true;
     }
     const replaced = replaceTextRange(promptRef.current, rangeStart, rangeEnd, replacement);
     if (options?.citationComment) {
@@ -4946,9 +4946,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                       }
                       editorRef={composerEditorRef}
                       richTextEnabled={settings.composerRichTextEnabled}
-                    literalText={isLiteralPrompt}
-                    shellFeatureActive={shellMode.active}
-                    shellCommand={isShellMode}
+                      literalText={isLiteralPrompt}
+                      shellFeatureActive={shellMode.active}
+                      shellCommand={isShellMode}
                       isPathQueryActive={isPathQueryActiveStable}
                       value={activePendingProgress ? activePendingProgress.customAnswer : prompt}
                       cursor={composerCursor}
@@ -4956,11 +4956,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                       buildContextClipboardFragment={buildContextClipboardFragmentStable}
                       importContextFragment={importContextFragmentStable}
                       skills={selectedProviderSkills}
-                    className={cn(
-                      isShellMode && "font-mono",
-                      showMobilePendingAnswerActions && "max-sm:pb-12",
-                    )}
-                    placeholderClassName={cn(isShellMode && "font-mono")}
+                      className={cn(
+                        isShellMode && "font-mono",
+                        showMobilePendingAnswerActions && "max-sm:pb-12",
+                      )}
+                      placeholderClassName={cn(isShellMode && "font-mono")}
                       onChange={onPromptChangeStable}
                       onCommandKeyDown={onComposerCommandKeyStable}
                       onPageScrollKeyDown={onPageScrollKeyDown}
@@ -4971,28 +4971,28 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                       citationVoiceDraft={citationVoiceDraft}
                       onPaste={onComposerPasteStable}
                       placeholder={
-                      isShellMode
-                        ? gt`Run in shell…`
-                        : isComposerApprovalState
-                          ? activePendingApproval?.supportsFeedback
-                            ? gt`Send feedback to decline this request`
-                            : gt`Send a message to decline and redirect the agent`
-                          : activePendingProgress
-                            ? isChoiceOnlyPendingQuestion
-                              ? gt`Choose an option above`
-                              : activePendingProgress.activeQuestion?.options.length === 0
-                                ? gt`Type your answer`
-                                : gt`Type your own answer, or leave this blank to use the selected option`
-                            : projectSelectionRequired
-                              ? gt`Choose a project above to start a thread`
-                              : showProviderUnavailable
-                                ? gt`Enable a provider in Settings to send a message`
-                                : (offeredPromptSuggestion ??
-                                  m(
-                                    canRunShellCommands
-                                      ? SHELL_COMPOSER_PLACEHOLDER
-                                      : DEFAULT_COMPOSER_PLACEHOLDER,
-                                  ))
+                        isShellMode
+                          ? gt`Run in shell…`
+                          : isComposerApprovalState
+                            ? activePendingApproval?.supportsFeedback
+                              ? gt`Send feedback to decline this request`
+                              : gt`Send a message to decline and redirect the agent`
+                            : activePendingProgress
+                              ? isChoiceOnlyPendingQuestion
+                                ? gt`Choose an option above`
+                                : activePendingProgress.activeQuestion?.options.length === 0
+                                  ? gt`Type your answer`
+                                  : gt`Type your own answer, or leave this blank to use the selected option`
+                              : projectSelectionRequired
+                                ? gt`Choose a project above to start a thread`
+                                : showProviderUnavailable
+                                  ? gt`Enable a provider in Settings to send a message`
+                                  : (offeredPromptSuggestion ??
+                                    m(
+                                      canRunShellCommands
+                                        ? SHELL_COMPOSER_PLACEHOLDER
+                                        : DEFAULT_COMPOSER_PLACEHOLDER,
+                                    ))
                       }
                       placeholderSuffix={
                         offeredPromptSuggestion !== null ? (
