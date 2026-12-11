@@ -23347,6 +23347,44 @@
   "39b83a62239554fc": "Réinitialiser le sens des barres de limite d’utilisation à la valeur par défaut",
   "1d28859f957f9a4b": "Utilisé",
   "4817dcff4ca87b3a": [["elapsed"], " % utilisé à ce stade"],
+  "1570bad2a868e850": "The model could not search your threads.",
+  "0b191013ae492a86": "AI thread search failed",
+  "367fab878cfd0424": "No matching threads",
+  "ac706d6d031479b4": ["Nothing in the last two months fits “", ["description"], "”."],
+  "adab22c7c15a84d0": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Found ", ["count"], " thread"],
+        "other": ["Found ", ["count"], " threads"]
+      }
+    ]
+  ],
+  "5a4f0d9e52f7ea96": "Afficher",
+  "7a2d00c401073b3c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " AI match · Show"],
+        "other": [["count"], " AI matches · Show"]
+      }
+    ]
+  ],
+  "5c783b69941bc7a5": "Dismiss AI matches",
+  "042e6c3043feea7e": "Could not unarchive thread",
+  "f00d7aef855de9f8": [["title"], " (archived)"],
+  "2d85987ed1c112fd": [
+    "AI search: ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "…"
+  ],
+  "c6b0f398ab599d9a": "Shift+Tab to search by meaning",
+  "58d20182c4cad44c": "Matching threads",
   "ade31d8f3cd4a6ba": [
     "Copier le lien ",
     [
