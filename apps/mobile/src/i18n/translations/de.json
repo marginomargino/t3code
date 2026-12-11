@@ -14158,6 +14158,7 @@
     },
     " % sollten jetzt verbraucht sein"
   ],
+  "0ed3a21b2188f8e9": "Fork merged back",
   "7a101aceb8045610": [
     ["count", "plural", { "one": [["count"], " läuft"], "other": [["count"], " laufen"] }]
   ],
