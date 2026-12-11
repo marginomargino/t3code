@@ -40,12 +40,26 @@ it("excludes structured context chips without joining text across them", () => {
 const assistantSegments = (text: string, cwd?: string) =>
   searchableMessageSegments({ role: "assistant", text, streaming: false }, cwd);
 
+it("keeps single line breaks in streaming and final assistant prose", () => {
+  for (const streaming of [true, false]) {
+    expect(
+      searchableMessageSegments({
+        role: "assistant",
+        text: "Stay healthy 🌱\nMarc",
+        streaming,
+      })?.map((segment) => segment.trim()),
+    ).toEqual(["Stay healthy 🌱", "Marc"]);
+  }
+});
+
 it("searches displayed prose and file-chip labels without hidden paths", () => {
   expect(
     assistantSegments("[important description](/tmp/actual.ts). `/tmp/inline-example.ts:42`"),
   ).toEqual(["important description actual.ts. inline-example.ts · L42"]);
+  // Agent replies keep single line breaks, so a wrapped label splits where it renders.
   expect(assistantSegments("[important\ndescription](/tmp/actual.ts)")).toEqual([
-    "important description actual.ts",
+    "important",
+    " description actual.ts",
   ]);
   const text = "See [first\nsecond](/tmp/actual.ts)";
   expect(searchableMessageSegments({ role: "user", text, streaming: false })).toEqual([
