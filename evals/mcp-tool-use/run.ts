@@ -28,6 +28,7 @@ import {
   OrchestratorMcpTaskRole,
   orchestratorMcpOutsideLaunchNext,
   orchestratorMcpQuestionBlocksSend,
+  orchestratorMcpQueuedBehindQuestion,
   orchestratorMcpQueueSendNext,
   orchestratorMcpReadOnlySubagentSend,
   orchestratorMcpThreadReadOnly,
@@ -2096,14 +2097,28 @@ export const t3Default = (
     case "t3_thread_send": {
       if (sample.testCase.setup.world?.pendingQuestions?.[valueText(input.threadId)] === undefined)
         return { ok: true };
-      // ThreadManagementService.sendToThread: a fresh or result-asking send always queues.
+      // ThreadManagementService.sendToThread: a fresh or result-asking send always queues, and
+      // the orchestrator queues an automatic send behind a live question.
+      const asking = pendingQuestion(sample, input.threadId);
       const queued =
-        input.mode === "queue" || input.freshContext === true || input.outputSchema !== undefined;
+        input.mode === "queue" ||
+        input.freshContext === true ||
+        input.outputSchema !== undefined ||
+        (asking !== undefined && (input.mode === undefined || input.mode === "auto"));
       return {
         threadId: input.threadId,
         messageId: "message-1",
         runId: queued ? "run-2" : "run-1",
         status: queued ? "queued" : "running",
+        ...(queued && asking !== undefined
+          ? {
+              note: orchestratorMcpQueuedBehindQuestion(
+                valueText(input.threadId),
+                "run-2",
+                [asking.requestId],
+              ),
+            }
+          : {}),
         delivery: queued ? "queued" : input.mode === "restart" ? "restarted" : "steered",
       };
     }
@@ -2196,6 +2211,7 @@ const withQueueSendNext = (name: string, input: unknown, value: unknown): unknow
   input.mode === "queue" &&
   input.freshContext !== true &&
   input.outputSchema === undefined &&
+  value.note === undefined &&
   (value.delivery === "queued" || value.delivery === "started")
     ? {
         ...value,
@@ -2687,12 +2703,12 @@ const productRefusal = (sample: Sample, name: string, input: Readonly<Record<str
       callerIsParent: false,
     });
   }
-  // The orchestrator's refusal of an agent's steer into a turn blocked on a live question.
+  // The orchestrator's refusal of an agent's explicit steer into a turn blocked on a live question.
   const asking = pendingQuestion(sample, input.threadId);
   if (
     name === "t3_thread_send" &&
     asking !== undefined &&
-    (input.mode === undefined || input.mode === "auto" || input.mode === "steer") &&
+    input.mode === "steer" &&
     input.freshContext !== true &&
     input.outputSchema === undefined
   ) {
