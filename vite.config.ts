@@ -8,6 +8,8 @@ import { cliTestFiles } from "./scripts/lib/cli-test-files.ts";
 const TEST_EXCLUDE = [
   "**/.repos/**",
   "**/.t3/**",
+  // Claude Code places agent worktrees in .claude/worktrees inside the checkout.
+  "**/.claude/**",
   "**/node_modules/**",
   "**/dist/**",
   "**/dist-electron/**",
