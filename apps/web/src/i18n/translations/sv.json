@@ -23082,6 +23082,8 @@
   "39b83a62239554fc": "Återställ riktning för användningsgränsstaplar till standard",
   "1d28859f957f9a4b": "Använt",
   "4817dcff4ca87b3a": [["elapsed"], " % använt vid det här laget"],
+  "2163e875545d0127": "Failed to restart agent session",
+  "160ed71246ed9f1a": "Failed to refresh providers",
   "aa130182715b4eed": [
     ["provider"],
     " ",

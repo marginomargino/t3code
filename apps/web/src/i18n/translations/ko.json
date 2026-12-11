@@ -22046,6 +22046,8 @@
   "39b83a62239554fc": "사용량 한도 막대 방향을 기본값으로 재설정",
   "1d28859f957f9a4b": "사용",
   "4817dcff4ca87b3a": ["지금까지 ", ["elapsed"], "% 사용"],
+  "2163e875545d0127": "Failed to restart agent session",
+  "160ed71246ed9f1a": "Failed to refresh providers",
   "aa130182715b4eed": [
     ["provider"],
     " ",
