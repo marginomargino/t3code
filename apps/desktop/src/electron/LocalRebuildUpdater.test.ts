@@ -127,9 +127,9 @@ describe("LocalRebuildUpdater", () => {
             const { updater, events, releaseNextBuild, builds } = yield* updaterFor(
               built.slice(0, 12),
             );
-            yield* updater.checkForUpdates;
+            yield* updater.checkForUpdates(false);
             const click = yield* updater.downloadUpdate.pipe(Effect.forkScoped);
-            yield* updater.checkForUpdates;
+            yield* updater.checkForUpdates(false);
             yield* releaseNextBuild;
             yield* Fiber.join(click);
             assert.equal(builds(), 1);
@@ -148,11 +148,11 @@ describe("LocalRebuildUpdater", () => {
               built.slice(0, 12),
               { fail: true },
             );
-            yield* updater.checkForUpdates;
+            yield* updater.checkForUpdates(false);
             const firstClick = yield* updater.downloadUpdate.pipe(Effect.flip, Effect.forkScoped);
             yield* releaseNextBuild;
             yield* Fiber.join(firstClick);
-            yield* updater.checkForUpdates;
+            yield* updater.checkForUpdates(false);
             assert.equal(builds(), 1);
             const secondClick = yield* updater.downloadUpdate.pipe(Effect.flip, Effect.forkScoped);
             yield* releaseNextBuild;
@@ -169,7 +169,7 @@ describe("LocalRebuildUpdater", () => {
           yield* Effect.scoped(
             Effect.gen(function* () {
               const { updater, events, builds } = yield* updaterFor(builtHash, { branch });
-              yield* updater.checkForUpdates;
+              yield* updater.checkForUpdates(false);
               assert.equal(builds(), 0);
               assert.deepEqual(events, [["update-not-available", undefined]]);
             }),
@@ -179,7 +179,7 @@ describe("LocalRebuildUpdater", () => {
         yield* Effect.scoped(
           Effect.gen(function* () {
             const { updater, events } = yield* updaterFor("unknown");
-            yield* updater.checkForUpdates;
+            yield* updater.checkForUpdates(false);
             assert.deepEqual(events[0], [
               "update-available",
               { version: headVersion, releaseNotes: "" },

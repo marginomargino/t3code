@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- the installer must outlive this process, so it is a detached Node child.
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- the installer must outlive this process, so it is a detached Node child.
 import * as NodeChildProcess from "node:child_process";
 
 import * as Effect from "effect/Effect";
@@ -328,12 +328,13 @@ export const make = Effect.fn("LocalRebuildUpdater.make")(function* (
     setAllowDowngrade: ignoreSetting,
     setFullChangelog: ignoreSetting,
     setDisableDifferentialDownload: ignoreSetting,
-    checkForUpdates: check.pipe(
-      Effect.mapError(
-        (cause) =>
-          new ElectronUpdater.ElectronUpdaterCheckForUpdatesError({ channel: branch, cause }),
+    checkForUpdates: Effect.fn("LocalRebuildUpdater.checkForUpdates")(() =>
+      check.pipe(
+        Effect.mapError(
+          (cause) =>
+            new ElectronUpdater.ElectronUpdaterCheckForUpdatesError({ channel: branch, cause }),
+        ),
       ),
-      Effect.withSpan("LocalRebuildUpdater.checkForUpdates"),
     ),
     downloadUpdate: build.pipe(
       Effect.mapError(
