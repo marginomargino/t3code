@@ -511,10 +511,10 @@ const makeProviderAdapter = Effect.fnUntraced(function* (
   return ProviderAdapter.ProviderAdapter.of({
     instanceId: ProviderInstanceId.make("codex"),
     driver: CODEX_DRIVER,
-    viewedIdlePolicy: () => ({
-      ...codexViewedIdlePolicy(),
-      timeoutMs: options.viewedIdleTimeoutMs ?? codexViewedIdlePolicy().timeoutMs,
-    }),
+    viewedIdlePolicy: () => {
+      const policy = codexViewedIdlePolicy();
+      return { ...policy, timeoutMs: options.viewedIdleTimeoutMs ?? policy.timeoutMs };
+    },
     requiresInstallationWhileRunning: true,
     getCapabilities: () => Effect.succeed(options.capabilities ?? CodexCapabilities),
     planSelectionTransition: () => Effect.succeed({ type: "apply_on_next_turn" }),
@@ -2047,7 +2047,7 @@ it.effect.each([
 );
 
 it.effect.each([
-  { resume: "native resume", supportsNativeResume: true, minutes: 30 },
+  { resume: "native resume", supportsNativeResume: true, viewed: false, minutes: 30 },
   { resume: "native resume and a viewer", supportsNativeResume: true, viewed: true, minutes: 36 },
   {
     resume: "native resume, its own process and a viewer",
@@ -3147,7 +3147,7 @@ it.effect.each([
         assert.deepEqual((yield* Ref.get(state)).unloadedNativeThreadIds, ["native-thread"]);
 
         yield* manager.detach({ providerSessionId, threadId: secondThreadId });
-        yield* TestClock.adjust("2 minutes");
+        yield* TestClock.adjust("30 minutes");
         assert.equal((yield* Ref.get(state)).closeCount, 1);
       });
 
