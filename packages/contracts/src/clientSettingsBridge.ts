@@ -3,7 +3,13 @@ import * as Struct from "effect/Struct";
 
 import { TrimmedNonEmptyString } from "./baseSchemas.ts";
 import { ClientKind } from "./background.ts";
-import { ClientSettingsPatch, ClientSettingsSchema } from "./settings.ts";
+import { ClientSettingsSchema } from "./settings.ts";
+
+// Upstream keeps patches as a plain `Partial<ClientSettings>` type; on the wire every key stays
+// optional, without the decoding defaults that would fill in untouched settings.
+const ClientSettingsWirePatch = ClientSettingsSchema.mapFields(Struct.map(Schema.toType)).mapFields(
+  Struct.map(Schema.optionalKey),
+);
 
 // Client-chosen per attach: RPC client ids are only unique within one WebSocket.
 export const ClientSettingsConnectionId = TrimmedNonEmptyString.check(Schema.isMaxLength(128));
@@ -18,7 +24,7 @@ export type ClientSettingsAttachInput = typeof ClientSettingsAttachInput.Type;
 
 export const ClientSettingsPatchRequest = Schema.Struct({
   requestId: TrimmedNonEmptyString,
-  patch: ClientSettingsPatch,
+  patch: ClientSettingsWirePatch,
 });
 export type ClientSettingsPatchRequest = typeof ClientSettingsPatchRequest.Type;
 
@@ -34,7 +40,7 @@ export type ClientSettingsReportInput = typeof ClientSettingsReportInput.Type;
  * Fields agents may not change: onboarding and browser profiles, where the device's searches go,
  * and the confirmations that guard deleting, archiving and quitting.
  */
-export const AgentClientSettingsPatch = ClientSettingsPatch.mapFields(
+export const AgentClientSettingsPatch = ClientSettingsWirePatch.mapFields(
   Struct.omit([
     "onboardingCompletedAt",
     "browserProfiles",
