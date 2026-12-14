@@ -2,7 +2,6 @@ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import {
-  DEFAULT_SERVER_SETTINGS,
   EventId,
   MessageId,
   ProjectId,
@@ -166,19 +165,22 @@ const harness = (reply: (input: ThreadFindInput) => ReadonlyArray<string>) =>
   Effect.gen(function* () {
     const calls = yield* Ref.make<ReadonlyArray<ThreadFindInput>>([]);
     const layer = Layer.mergeAll(
-      Layer.mock(Settings.ServerSettingsService)({
-        getSettings: Effect.succeed({
-          ...DEFAULT_SERVER_SETTINGS,
-          providerInstances: {
-            [work]: { driver: ProviderDriverKind.make("claudeAgent") },
-            [codex]: { driver: ProviderDriverKind.make("codex") },
-          },
-        }),
+      Settings.layerTest({
+        providerInstances: {
+          [work]: { driver: ProviderDriverKind.make("claudeAgent") },
+          [codex]: { driver: ProviderDriverKind.make("codex") },
+        },
       }),
       ServerConfig.layerTest(process.cwd(), { prefix: "t3-thread-find-" }).pipe(
         Layer.provide(NodeServices.layer),
       ),
-      Layer.mock(TextGeneration.TextGeneration)({
+      Layer.succeed(TextGeneration.TextGeneration, {
+        generateTranscriptionPostProcessing: () => Effect.die("unused"),
+        generateCommitMessage: () => Effect.die("unused"),
+        generatePrContent: () => Effect.die("unused"),
+        generateBranchName: () => Effect.die("unused"),
+        generateThreadTitle: () => Effect.die("unused"),
+        generateReviewGuide: () => Effect.die("unused"),
         findThreads: (input) =>
           Ref.update(calls, (all) => [...all, input]).pipe(
             Effect.as({
