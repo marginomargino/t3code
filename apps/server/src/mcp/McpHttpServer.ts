@@ -1641,7 +1641,7 @@ const layerWorktreeToolkitRegistration = servedToolkitRegistration(
   WorktreeHandlers.layer,
 ).pipe(Layer.provide(WorktreeMcpService.layer));
 
-const layerTerminalToolkitRegistration = toolkitRegistration(
+const layerTerminalToolkitRegistration = servedToolkitRegistration(
   TerminalToolkit,
   TerminalHandlers.layer,
 ).pipe(Layer.provide(TerminalMcpService.layer));
