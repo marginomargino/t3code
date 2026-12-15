@@ -19,9 +19,8 @@ import type {
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { truncate } from "@t3tools/shared/String";
 import { useNavigate } from "@tanstack/react-router";
-import { msg } from "gt-react";
+import { useGT, useMessages } from "gt-react";
 import type { Dispatch, SetStateAction } from "react";
-import { m } from "~/i18n/messages";
 import { newMessageId, newThreadId } from "~/lib/utils";
 import { useComposerDraftStore } from "../../composerDraftStore";
 import type { ComposerHandleRef } from "../../composerHandleContext";
@@ -80,6 +79,7 @@ interface PlanFollowUpSendInput extends PlanSendBase {
  * (which links the turn to the plan). Resolves whether the turn started.
  */
 export function usePlanFollowUpSend(input: PlanFollowUpSendInput) {
+  const gt = useGT();
   const {
     environmentId,
     routeThreadKey,
@@ -226,7 +226,7 @@ export function usePlanFollowUpSend(input: PlanFollowUpSendInput) {
       const error = squashAtomCommandFailure(failure);
       setThreadError(
         threadIdForSend,
-        error instanceof Error ? error.message : m(msg("Failed to send plan follow-up.")),
+        error instanceof Error ? error.message : gt`Failed to send plan follow-up.`,
       );
     }
     sendInFlightRef.current = false;
@@ -246,6 +246,8 @@ interface ImplementPlanInNewThreadInput extends PlanSendBase {
  * thread is deleted again if it cannot be started or opened.
  */
 export function useImplementPlanInNewThread(input: ImplementPlanInNewThreadInput) {
+  const gt = useGT();
+  const m = useMessages();
   const {
     environmentId,
     routeThreadKey,
@@ -298,7 +300,7 @@ export function useImplementPlanInNewThread(input: ImplementPlanInNewThreadInput
       effort: sendCtx.selectedPromptEffort,
       text: buildPlanImplementationPrompt(planMarkdown),
     });
-    const nextThreadTitle = truncate(buildPlanImplementationThreadTitle(planMarkdown));
+    const nextThreadTitle = truncate(buildPlanImplementationThreadTitle(planMarkdown, m));
     const nextThreadModelSelection: ModelSelection = sendCtx.selectedModelSelection;
 
     sendInFlightRef.current = true;
@@ -384,11 +386,11 @@ export function useImplementPlanInNewThread(input: ImplementPlanInNewThreadInput
         toastManager.add(
           stackedThreadToast({
             type: "error",
-            title: m(msg("Could not start implementation thread")),
+            title: gt`Could not start implementation thread`,
             description:
               error instanceof Error
                 ? error.message
-                : m(msg("An error occurred while creating the new thread.")),
+                : gt`An error occurred while creating the new thread.`,
           }),
         );
       }

@@ -106,7 +106,7 @@ export function resolvePlanFollowUpSubmission(input: { draftText: string; planMa
 
 export function buildPlanImplementationThreadTitle(
   planMarkdown: string,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver,
 ): string {
   const title = proposedPlanTitle(planMarkdown);
   if (!title) {
