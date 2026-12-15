@@ -14181,15 +14181,6 @@
   "b871ee0fa3883270": "2000px",
   "ff76abc4460e9be7": "resolução total",
   "d54b1c23533a3a4c": "tamanho original",
-  "7a394a97cf7b831e": "usado",
-  "e38451cf750023a4": [
-    "Ritmo uniforme: ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "% usado até agora"
-  ],
   "16dc23b38286d7a8": "Legado",
   "dd0fa7cc18f73baf": "Plan Mode",
   "1bccb0de253434b9": "Opt into retired interfaces kept for compatibility. Plan Mode restores the Build/Plan control; otherwise every task runs in Build mode.",
