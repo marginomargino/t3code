@@ -1,5 +1,6 @@
 import { expect, it } from "@effect/vitest";
 import {
+  AuthSessionId,
   DEFAULT_CLIENT_SETTINGS,
   DEFAULT_SERVER_SETTINGS,
   EnvironmentId,
@@ -11,7 +12,6 @@ import {
   RunId,
   SecretRef,
   SecretRequestError,
-  type ServerSettingsPatch,
   ThreadId,
   type OrchestrationV2DomainEvent,
   type ProviderInstanceConfig,
@@ -29,7 +29,6 @@ import * as Stream from "effect/Stream";
 import * as McpToolkitSupport from "../../../../testkit/McpToolkitSupport.ts";
 import * as ClientSettingsRegistry from "../../../clientSettings/ClientSettingsRegistry.ts";
 import * as Keybindings from "../../../keybindings.ts";
-import * as ThreadManagement from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as McpSignIn from "../../../mcpApps/McpSignIn.ts";
 import * as EventSink from "../../../orchestration-v2/EventSink.ts";
 import * as ProjectStore from "../../../orchestration-v2/ProjectStore.ts";
@@ -51,73 +50,75 @@ const threadId = ThreadId.make("thread:preferences");
 const projectId = ProjectId.make("project:preferences");
 const runId = RunId.make("run:preferences");
 
-const seedState = Layer.effectDiscard(
-  Effect.gen(function* () {
-    const projectStore = yield* ProjectStore.ProjectStoreV2;
-    yield* projectStore.apply({
-      sequence: 1,
-      eventId: EventId.make("seed:project:preferences"),
-      aggregateKind: "project",
-      aggregateId: projectId,
-      occurredAt: "2026-10-18T00:00:00.000Z",
-      commandId: null,
-      causationEventId: null,
-      correlationId: null,
-      metadata: {},
-      type: "project.created",
-      payload: {
-        projectId,
-        title: "Preferences",
-        workspaceRoot: "/workspace/preferences",
-        defaultModelSelection: null,
-        scripts: [],
-        createdAt: "2026-10-18T00:00:00.000Z",
-        updatedAt: "2026-10-18T00:00:00.000Z",
-      },
-    });
-    const eventSink = yield* EventSink.EventSinkV2;
-    const shell = { ...liveThreadShell(threadId), projectId };
-    const events: ReadonlyArray<OrchestrationV2DomainEvent> = [
-      {
-        id: EventId.make("seed:thread:preferences"),
-        type: "thread.created",
-        threadId,
-        occurredAt: DateTime.makeUnsafe(0),
-        payload: idleThreadProjection(shell).thread,
-      },
-      {
-        id: EventId.make("seed:run:preferences"),
-        type: "run.created",
-        threadId,
-        runId,
-        occurredAt: DateTime.makeUnsafe(0),
+const seedState = (projectId: ProjectId) =>
+  Layer.effectDiscard(
+    Effect.gen(function* () {
+      const projectStore = yield* ProjectStore.ProjectStoreV2;
+      yield* projectStore.apply({
+        sequence: 1,
+        eventId: EventId.make("seed:project:preferences"),
+        aggregateKind: "project",
+        aggregateId: projectId,
+        occurredAt: "2026-10-18T00:00:00.000Z",
+        commandId: null,
+        causationEventId: null,
+        correlationId: null,
+        metadata: {},
+        type: "project.created",
         payload: {
-          id: runId,
-          threadId,
-          ordinal: 1,
-          providerInstanceId: ProviderInstanceId.make("codex"),
-          modelSelection: { instanceId: ProviderInstanceId.make("codex"), model: "gpt-5" },
-          providerThreadId: null,
-          userMessageId: MessageId.make("msg:preferences:1"),
-          rootNodeId: null,
-          activeAttemptId: null,
-          status: "running",
-          requestedAt: DateTime.makeUnsafe(0),
-          startedAt: null,
-          completedAt: null,
-          checkpointId: null,
-          contextHandoffId: null,
+          projectId,
+          title: "Preferences",
+          workspaceRoot: "/workspace/preferences",
+          defaultModelSelection: null,
+          scripts: [],
+          createdAt: "2026-10-18T00:00:00.000Z",
+          updatedAt: "2026-10-18T00:00:00.000Z",
         },
-      },
-    ];
-    yield* eventSink.write({ events });
-  }),
-);
+      });
+      const eventSink = yield* EventSink.EventSinkV2;
+      const shell = { ...liveThreadShell(threadId), projectId };
+      const events: ReadonlyArray<OrchestrationV2DomainEvent> = [
+        {
+          id: EventId.make("seed:thread:preferences"),
+          type: "thread.created",
+          threadId,
+          occurredAt: DateTime.makeUnsafe(0),
+          payload: idleThreadProjection(shell).thread,
+        },
+        {
+          id: EventId.make("seed:run:preferences"),
+          type: "run.created",
+          threadId,
+          runId,
+          occurredAt: DateTime.makeUnsafe(0),
+          payload: {
+            id: runId,
+            threadId,
+            ordinal: 1,
+            providerInstanceId: ProviderInstanceId.make("codex"),
+            modelSelection: { instanceId: ProviderInstanceId.make("codex"), model: "gpt-5" },
+            providerThreadId: null,
+            userMessageId: MessageId.make("msg:preferences:1"),
+            rootNodeId: null,
+            activeAttemptId: null,
+            status: "running",
+            requestedAt: DateTime.makeUnsafe(0),
+            startedAt: null,
+            completedAt: null,
+            checkpointId: null,
+            contextHandoffId: null,
+          },
+        },
+      ];
+      yield* eventSink.write({ events });
+    }),
+  );
 
 const layerEnvironmentSupport = (
   overrides: {
     readonly consumeSecret?: SecretRequests.SecretRequests["Service"]["consume"];
     readonly settings?: Partial<ServerSettings>;
+    readonly projectId?: ProjectId;
   } = {},
 ) => {
   const layerBase = McpToolkitSupport.makeMcpTestBaseLayer({
@@ -132,7 +133,9 @@ const layerEnvironmentSupport = (
     },
     ...(overrides.settings === undefined ? {} : { settings: overrides.settings }),
   });
-  const layerSupport = seedState.pipe(Layer.provideMerge(layerBase));
+  const layerSupport = seedState(overrides.projectId ?? projectId).pipe(
+    Layer.provideMerge(layerBase),
+  );
   const layerSecrets =
     overrides.consumeSecret === undefined
       ? layerSupport
@@ -168,18 +171,18 @@ const layerEnvironment = (overrides?: Parameters<typeof layerEnvironmentSupport>
   McpToolAccess.HandlersLayer.layer(EnvironmentHandlers.layer).pipe(
     Layer.provideMerge(Keybindings.layer),
     Layer.provideMerge(
-        Layer.succeed(McpInvocationContext.McpInvocationContext, {
-          environmentId,
-          requestNamespace: "provider:preferences",
-          thread: {
-            threadId,
-            providerSessionId: "provider:preferences",
-            providerInstanceId: ProviderInstanceId.make("codex"),
-          },
-          client: undefined,
-          capabilities: new Set(["orchestration" as const]),
-          issuedAt: 0,
-        }),
+      Layer.succeed(McpInvocationContext.McpInvocationContext, {
+        environmentId,
+        requestNamespace: "provider:preferences",
+        thread: {
+          threadId,
+          providerSessionId: "provider:preferences",
+          providerInstanceId: ProviderInstanceId.make("codex"),
+        },
+        client: undefined,
+        capabilities: new Set(["orchestration" as const]),
+        issuedAt: 0,
+      }),
     ),
     Layer.provideMerge(layerEnvironmentSupport(overrides)),
   );
@@ -358,79 +361,103 @@ const settingsHarness = Effect.fn(function* (initial: ServerSettings) {
   const consumedBy = yield* Ref.make<ReadonlyArray<ProjectId>>([]);
   const upserts = yield* Ref.make<ReadonlyArray<string>>([]);
   const clientPatches = yield* Ref.make<ReadonlyArray<unknown>>([]);
-  const layer = McpToolAccess.HandlersLayer.layer(EnvironmentHandlers.layer).pipe(
-    Layer.provideMerge(
-      Layer.mergeAll(
-        Layer.mock(ClientSettingsRegistry.ClientSettingsRegistry)({
-          update: (clientId, patch) =>
-            clientId === "tab-1"
-              ? Ref.update(clientPatches, (all) => [...all, patch]).pipe(
-                  Effect.as({ ...DEFAULT_CLIENT_SETTINGS, ...patch }),
-                )
-              : Effect.fail(
-                  new ClientSettingsRegistry.ClientSettingsUpdateError({
-                    reason: "unavailable",
-                    message: `Client ${clientId} is not connected; read the live clients again.`,
-                  }),
-                ),
-        }),
-        Layer.succeed(McpInvocationContext.McpInvocationContext, {
-          environmentId,
-          requestNamespace: "provider:settings",
-          thread: {
-            threadId,
-            providerSessionId: "provider:settings",
-            providerInstanceId: ProviderInstanceId.make("codex"),
-          },
-          client: undefined,
-          capabilities: new Set(["orchestration" as const]),
-          issuedAt: 0,
-        }),
-        Layer.mock(ThreadManagement.ThreadManagementService)({
-          getThreadShell: () => Effect.succeed(liveThreadShell(threadId)),
-        }),
-        Layer.mock(Settings.ServerSettingsService)({
-          getSettings: Effect.succeed(initial),
-          updateSettings: (patch) =>
-            Ref.update(patches, (all) => [...all, patch]).pipe(Effect.as(initial)),
-          updateProviderInstance: (mutation) =>
-            Ref.update(mutations, (all) => [...all, mutation]).pipe(
-              Effect.as(Settings.applyProviderInstanceMutation(initial, mutation)),
-            ),
-        }),
-        Layer.mock(Keybindings.Keybindings)({
-          getSnapshot: Effect.succeed({ keybindings: [], issues: [] }),
-          upsertKeybindingRule: (rule) =>
-            Ref.update(upserts, (all) => [...all, rule.command]).pipe(
-              Effect.as({ keybindings: [], issues: [] }),
-            ),
-        }),
-        Layer.mock(SecretRequests.SecretRequests)({
-          consume: ({ ref, projectId }) =>
-            Effect.gen(function* () {
-              const value = (yield* Ref.get(secrets)).get(ref);
-              if (value === undefined)
-                return yield* new SecretRequestError({ reason: "ref_unavailable" });
-              yield* Ref.update(secrets, (stored) => {
-                const next = new Map(stored);
-                next.delete(ref);
-                return next;
-              });
-              yield* Ref.update(consumedBy, (all) => [...all, projectId]);
-              return value;
-            }),
-        }),
-      ),
+  const layerSupport = layerEnvironmentSupport({
+    projectId: ProjectId.make("project:mcp-test"),
+    settings: initial,
+    consumeSecret: ({ ref, projectId }) =>
+      Effect.gen(function* () {
+        const value = yield* Ref.modify(secrets, (stored) => {
+          const next = new Map(stored);
+          next.delete(ref);
+          return [stored.get(ref), next];
+        });
+        if (value === undefined)
+          return yield* new SecretRequestError({ reason: "ref_unavailable" });
+        yield* Ref.update(consumedBy, (all) => [...all, projectId]);
+        return value;
+      }),
+  });
+  const layerObservedSettings = Layer.effect(
+    Settings.ServerSettingsService,
+    Effect.map(Settings.ServerSettingsService, (settings) =>
+      Settings.ServerSettingsService.of({
+        ...settings,
+        updateSettings: (patch) =>
+          Ref.update(patches, (all) => [...all, patch]).pipe(
+            Effect.andThen(settings.updateSettings(patch)),
+          ),
+        updateProviderInstance: (mutation, patch) =>
+          Ref.update(mutations, (all) => [...all, mutation]).pipe(
+            Effect.andThen(settings.updateProviderInstance(mutation, patch)),
+          ),
+      }),
     ),
-    Layer.provide(layerEnvironmentSupport()),
   );
+  const layerObservedKeybindings = Layer.effect(
+    Keybindings.Keybindings,
+    Effect.map(Keybindings.Keybindings, (keybindings) =>
+      Keybindings.Keybindings.of({
+        ...keybindings,
+        upsertKeybindingRule: (rule) =>
+          Ref.update(upserts, (all) => [...all, rule.command]).pipe(
+            Effect.andThen(keybindings.upsertKeybindingRule(rule)),
+          ),
+      }),
+    ),
+  ).pipe(Layer.provide(Keybindings.layer));
+  const context = yield* Layer.build(
+    McpToolAccess.HandlersLayer.layer(EnvironmentHandlers.layer).pipe(
+      Layer.provideMerge(
+        Layer.mergeAll(
+          layerObservedSettings,
+          layerObservedKeybindings,
+          Layer.succeed(McpInvocationContext.McpInvocationContext, {
+            environmentId,
+            requestNamespace: "provider:settings",
+            thread: {
+              threadId,
+              providerSessionId: "provider:settings",
+              providerInstanceId: ProviderInstanceId.make("codex"),
+            },
+            client: undefined,
+            capabilities: new Set(["orchestration" as const]),
+            issuedAt: 0,
+          }),
+        ),
+      ),
+      Layer.provideMerge(layerSupport),
+    ),
+  );
+  const clients = yield* Effect.provide(ClientSettingsRegistry.ClientSettingsRegistry, context);
+  const session = AuthSessionId.make("session:settings");
+  const connectionId = "tab-1";
+  yield* clients
+    .attach(
+      session,
+      { connectionId, clientKind: "web", settings: DEFAULT_CLIENT_SETTINGS },
+      undefined,
+    )
+    .pipe(
+      Stream.runForEach(({ requestId, patch }) =>
+        Ref.update(clientPatches, (all) => [...all, patch]).pipe(
+          Effect.andThen(
+            clients.report(session, {
+              connectionId,
+              requestId,
+              settings: { ...DEFAULT_CLIENT_SETTINGS, ...patch },
+            }),
+          ),
+        ),
+      ),
+      Effect.forkScoped({ startImmediately: true }),
+    );
   const read = Effect.gen(function* () {
     const toolkit = yield* EnvironmentToolkit;
     const results = yield* toolkit
       .handle("t3_settings_read", {})
       .pipe(Stream.unwrap, Stream.runCollect);
     return results.at(-1)?.encodedResult;
-  }).pipe(Effect.provide(layer));
+  }).pipe(Effect.provide(context));
   const update = ({
     providerInstanceMutation,
     ...params
@@ -453,7 +480,7 @@ const settingsHarness = Effect.fn(function* (initial: ServerSettings) {
         })
         .pipe(Stream.unwrap, Stream.runCollect);
       return results.at(-1)?.encodedResult;
-    }).pipe(Effect.provide(layer));
+    }).pipe(Effect.provide(context));
   const upsertKeybinding = (params: { readonly key: string; readonly command: string }) =>
     Effect.gen(function* () {
       const toolkit = yield* EnvironmentToolkit;
@@ -461,7 +488,7 @@ const settingsHarness = Effect.fn(function* (initial: ServerSettings) {
         .handle("t3_keybinding_upsert", params)
         .pipe(Stream.unwrap, Stream.runCollect);
       return results.at(-1)?.encodedResult;
-    }).pipe(Effect.provide(layer));
+    }).pipe(Effect.provide(context));
   const updateClient = (params: { readonly clientId: string; readonly patch: Schema.JsonObject }) =>
     Effect.gen(function* () {
       const toolkit = yield* EnvironmentToolkit;
@@ -469,7 +496,7 @@ const settingsHarness = Effect.fn(function* (initial: ServerSettings) {
         .handle("t3_client_settings_update", params)
         .pipe(Stream.unwrap, Stream.runCollect);
       return results.at(-1)?.encodedResult;
-    }).pipe(Effect.provide(layer));
+    }).pipe(Effect.provide(context));
   return {
     read,
     update,
@@ -637,6 +664,53 @@ it.effect("refuses a patch that replaces every provider", () =>
     const harness = yield* settingsHarness(DEFAULT_SERVER_SETTINGS);
     const result = yield* harness.update({ patch: { providerInstances: {} } });
     expect(result).toMatchObject({ code: "invalid_request" });
+  }),
+);
+
+it.effect("refuses to save a Codex tool approval through settings", () =>
+  Effect.gen(function* () {
+    const harness = yield* settingsHarness(DEFAULT_SERVER_SETTINGS);
+    const result = yield* harness.update({
+      patch: {
+        rememberCodexMcpToolApproval: {
+          projectId: "project:mcp-test",
+          instanceId: "codex",
+          server: "t3-code",
+          tool: "t3_settings_update",
+        },
+      },
+    });
+    expect(result).toMatchObject({
+      code: "invalid_request",
+      message: "Respond to the pending tool approval to save an approval.",
+    });
+    expect(yield* Ref.get(harness.patches)).toEqual([]);
+  }),
+);
+
+const mcpServersWithRawSecret = {
+  linear: {
+    enabled: true,
+    transport: {
+      type: "http",
+      url: "https://mcp.linear.app/mcp",
+      headers: [{ name: "Authorization", value: "sk-raw", sensitive: true }],
+    },
+  },
+};
+
+it.effect.each<Schema.JsonObject>([
+  { mcpServers: mcpServersWithRawSecret },
+  { projectSettingsOverrides: { "project:mcp-test": { mcpServers: mcpServersWithRawSecret } } },
+])("requires the dedicated tool for MCP server secrets: %o", (patch) =>
+  Effect.gen(function* () {
+    const harness = yield* settingsHarness(DEFAULT_SERVER_SETTINGS);
+    const result = yield* harness.update({ patch });
+    expect(result).toMatchObject({
+      code: "invalid_request",
+      message: "Use `t3_mcp_server_update` to change MCP servers.",
+    });
+    expect(yield* Ref.get(harness.patches)).toEqual([]);
   }),
 );
 

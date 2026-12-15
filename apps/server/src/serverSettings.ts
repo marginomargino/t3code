@@ -365,7 +365,7 @@ export const applyClientSettingsUpdate = Effect.fnUntraced(function* (
     readonly patch: ServerSettingsPatch;
     readonly providerInstanceMutation?: ProviderInstanceMutation | undefined;
   },
-  client: { readonly secretReferences: boolean },
+  client: SettingsClient,
 ) {
   const { patch, providerInstanceMutation } = input;
   const deviceHosts = patch.deviceHosts

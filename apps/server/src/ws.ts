@@ -2509,7 +2509,9 @@ export const layerServerConfigWsRpc = (options: {
         [WS_METHODS.subscribeClientSettingsPatches]: (input) =>
           Stream.unwrap(
             sessions.listActive().pipe(
-              Effect.map((active) => active.find((s) => s.sessionId === currentSession.sessionId)?.client),
+              Effect.map(
+                (active) => active.find((s) => s.sessionId === currentSession.sessionId)?.client,
+              ),
               // The label only names the client for agents; attach without it.
               Effect.orElseSucceed(() => undefined),
               Effect.map((client) =>

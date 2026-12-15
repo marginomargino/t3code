@@ -310,6 +310,7 @@ const decodeOrInvalid = <S extends Schema.Top>(schema: S, input: unknown) =>
   );
 const rejected = (error: { readonly message: string }, note = "") =>
   new OrchestratorMcpFailure({ code: "orchestration_error", message: error.message + note });
+const mcpSettingsClient = { secretReferences: true, httpUsageLimitSources: true };
 
 interface SettingsUpdate {
   readonly patch: ServerSettingsPatch;
@@ -420,7 +421,7 @@ export const layer = McpToolAccess.toLayer(EnvironmentToolkit, {
       const current = yield* settings.getSettings.pipe(Effect.mapError(unavailable));
       const snapshot = yield* keybindings.getSnapshot.pipe(Effect.mapError(unavailable));
       return {
-        settings: Settings.redactServerSettingsForClient(current, { secretReferences: true }),
+        settings: Settings.redactServerSettingsForClient(current, mcpSettingsClient),
         keybindings: snapshot.keybindings,
       };
     }),
@@ -485,6 +486,22 @@ export const layer = McpToolAccess.toLayer(EnvironmentToolkit, {
           // The turn may have ended, or the thread's modes changed, while this waited for the lock.
           const { caller } = yield* check;
           const patch = yield* decodeOrInvalid(ServerSettingsPatch, rawPatch);
+          if (patch.rememberCodexMcpToolApproval !== undefined)
+            return yield* invalid("Respond to the pending tool approval to save an approval.");
+          if (
+            patch.defaultSidebarRowLayout !== undefined ||
+            patch.defaultSidebarRowLayoutSetAt !== undefined
+          )
+            return yield* invalid(
+              "Use `t3_theme_set` to change the environment's sidebar row layout.",
+            );
+          if (
+            patch.mcpServers !== undefined ||
+            Object.values(patch.projectSettingsOverrides ?? {}).some(
+              (overrides) => overrides?.mcpServers !== undefined,
+            )
+          )
+            return yield* invalid("Use `t3_mcp_server_update` to change MCP servers.");
           if (patch.providerInstances !== undefined)
             return yield* new OrchestratorMcpFailure({
               code: "invalid_request",
@@ -496,9 +513,11 @@ export const layer = McpToolAccess.toLayer(EnvironmentToolkit, {
             { patch, providerInstanceMutation },
             caller?.projectId,
           );
-          return yield* Settings.applyClientSettingsUpdate(settings, update, {
-            secretReferences: true,
-          }).pipe(
+          return yield* Settings.applyClientSettingsUpdate(
+            settings,
+            update,
+            mcpSettingsClient,
+          ).pipe(
             Effect.mapError((error) =>
               rejected(
                 error,
