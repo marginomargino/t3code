@@ -343,6 +343,8 @@ export const make = Effect.fn("LocalRebuildUpdater.make")(function* (
       ),
       Effect.withSpan("LocalRebuildUpdater.downloadUpdate"),
     ),
+    // A local rebuild installs from its own bundle; there is no Squirrel ZIP to stage.
+    prepareInstall: Effect.void,
     quitAndInstall: Effect.fn("LocalRebuildUpdater.quitAndInstall")(function ({
       isSilent,
       isForceRunAfter,
