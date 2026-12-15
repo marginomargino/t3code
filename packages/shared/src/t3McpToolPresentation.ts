@@ -430,6 +430,21 @@ const T3_MCP_TOOL_DEFINITIONS = {
     ["Read", "Reading", "Read", "environment preferences"],
     "environment-read",
   ),
+  t3_settings_read: tool(["Read", "Reading", "Read", "T3 settings"], "environment-read"),
+  t3_settings_update: tool(["Update", "Updating", "Updated", "T3 settings"], "environment-update"),
+  t3_client_settings_read: tool(
+    ["Read", "Reading", "Read", "T3 client settings"],
+    "environment-read",
+  ),
+  t3_client_settings_update: tool(
+    ["Update", "Updating", "Updated", "T3 client settings"],
+    "environment-update",
+  ),
+  t3_keybinding_upsert: tool(["Save", "Saving", "Saved", "a T3 keybinding"], "environment-update"),
+  t3_keybinding_remove: tool(
+    ["Remove", "Removing", "Removed", "a T3 keybinding"],
+    "environment-update",
+  ),
   t3_thread_handoff: tool(
     ["Ask", "Asking", "Asked", "to move this thread to another environment"],
     "thread-update",
