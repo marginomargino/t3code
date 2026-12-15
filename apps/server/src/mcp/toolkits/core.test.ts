@@ -657,6 +657,12 @@ it.effect("a read-only client reads threads and is refused every write before it
     expect(configuration.isError).toBe(false);
     expect(configuration.structuredContent).toMatchObject({ runtimeMode: "auto" });
 
+    const found = yield* call("t3_thread_find_by_description", {
+      description: "Fix a camera permission prompt",
+    });
+    expect(found.isError).toBe(false);
+    expect(found.structuredContent).toEqual({ matches: [] });
+
     const pinned = yield* call("t3_thread_organize", {
       action: "pin",
       threadId: otherThreadId,
