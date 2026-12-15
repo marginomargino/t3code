@@ -1,8 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
-import { msg } from "gt-react";
+import { msg, useMessages } from "gt-react";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
 
-import { m } from "~/i18n/messages";
 import { orchestrationEnvironment } from "../../state/orchestration";
 import {
   isAtomCommandInterrupted,
@@ -12,6 +11,7 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { toastManager } from "../ui/toast";
 
 export function useFinalizeFork(environmentId: EnvironmentId) {
+  const m = useMessages();
   const finalize = useAtomCommand(orchestrationEnvironment.finalizeFork);
   const canFinalize = useAtomValue(
     orchestrationEnvironment.finalizeFork.permissionAtom(environmentId),

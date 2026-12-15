@@ -7307,6 +7307,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       type: "merge_back",
       sourceThreadId: command.sourceThreadId,
       targetThreadId: command.targetThreadId,
+      ...(command.finalReplyOnly ? { finalReplyOnly: true } : {}),
       sourcePoint: contextSourcePointForRun(sourceProjection, sourceRun),
       basePoint: forkTransfer.sourcePoint,
       sourceProviderInstanceId: sourceRun.providerInstanceId,
@@ -10678,8 +10679,14 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
               toProviderThreadId: providerThread.id,
               fromProviderInstanceId: mergeBackSourceRun.providerInstanceId,
               toProviderInstanceId: modelSelection.instanceId,
-              sourceThreadTitle: mergeBackSourceProjection.thread.title,
-              ...(mergeBackFinalReply === undefined ? {} : { finalReply: mergeBackFinalReply }),
+              ...(pendingMergeBackTransfer.finalReplyOnly
+                ? {
+                    sourceThreadTitle: mergeBackSourceProjection.thread.title,
+                    ...(mergeBackFinalReply === undefined
+                      ? {}
+                      : { finalReply: mergeBackFinalReply }),
+                  }
+                : { deltaItems: mergeBackDeltaItems }),
               coveredRunOrdinals: visibleDeltaRunOrdinals(
                 mergeBackSourceProjection,
                 mergeBackDeltaItems,

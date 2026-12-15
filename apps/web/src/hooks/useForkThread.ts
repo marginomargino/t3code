@@ -6,9 +6,8 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts";
 import { useNavigate, useRouter } from "@tanstack/react-router";
-import { msg } from "gt-react";
+import { msg, useMessages } from "gt-react";
 
-import { m } from "~/i18n/messages";
 import { newThreadId } from "~/lib/utils";
 import { waitForThreadShell } from "../state/entities";
 import { threadEnvironment } from "../state/threads";
@@ -26,6 +25,7 @@ export interface ForkThreadRequest {
 
 /** Creates the fork, waits for its shell to stream in, then opens it. Resolves to an error message, or null. */
 export function useForkThread() {
+  const m = useMessages();
   const navigate = useNavigate();
   const router = useRouter();
   const forkFromRun = useAtomCommand(threadEnvironment.forkFromRun, { reportFailure: false });

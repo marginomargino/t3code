@@ -335,7 +335,7 @@ export function useThreadActionMenu(input: {
             sourceThreadId: thread.id,
             sourceTitle: thread.title,
           });
-          if (error !== null) failureToast("Failed to fork thread", new Error(error));
+          if (error !== null) failureToast(m(msg("Failed to fork thread")), new Error(error), m);
           return;
         }
         case "regenerate-title": {

@@ -703,7 +703,7 @@ export type RunExecutionServiceV2Error = typeof RunExecutionServiceV2Error.Type;
 export interface RunExecutionServiceV2StartRootRunInput {
   readonly commandId: CommandId;
   readonly appThread: OrchestrationV2AppThread;
-  readonly forkParent?: ProviderAdapter.ProviderAdapterV2TurnInput["forkParent"];
+  readonly forkParent?: ProviderAdapter.ProviderAdapterTurnInput["forkParent"];
   readonly providerSessionId: ProviderSessionId;
   readonly session: ProviderAdapter.ProviderAdapterSessionRuntime;
   readonly run: OrchestrationV2Run;

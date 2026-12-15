@@ -120,8 +120,9 @@ the sidebar header (shown while a fork is listed) or **Settings → General → 
 parent**. Outside the pinned section, a nested tree sits where its highest thread would, so when
 the list is ordered by activity, activity in a fork lifts the whole tree.
 
-When you merge a fork back, the parent's agent is told that the fork exists and that it can
-read the fork or ask it questions, instead of receiving a copy of its contents.
+Use **Finalize** on a fork's latest response to have its agent write a recap and settle the
+fork. The parent's agent receives the recap with your next message in the parent thread.
+If you merge without finalizing, the fork's last reply goes to the parent the same way.
 
 ## Find and reference work
 
