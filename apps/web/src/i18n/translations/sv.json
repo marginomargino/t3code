@@ -23274,7 +23274,6 @@
   "0385e3e3daecde0e": "Skala bifogade bilder till högst 2000px på den längsta sidan. Stäng av för att behålla originalmåtten upp till 10 MB; vissa leverantörer avvisar för stora bilder i långa trådar. Sparas på den här enheten.",
   "1665f300c7036112": "Återställ storleksändring av bifogade bilder till standard",
   "299583213d216715": "skala förminska 2000px original full upplösning foto skärmdump uppladdning redigerare",
-  "4817dcff4ca87b3a": [["elapsed"], " % använt vid det här laget"],
   "7c7f3fb4d7300bb8": "Import Claude session…",
   "db3c90fe94ca0ca6": "Continue a Claude Code session by its ID or title",
   "34dfad9ec9841399": "Could not search Claude sessions.",

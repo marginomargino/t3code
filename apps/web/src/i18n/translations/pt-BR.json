@@ -23446,7 +23446,6 @@
   "0385e3e3daecde0e": "Redimensiona imagens anexadas para no máximo 2000px no lado maior. Desative para manter as dimensões originais até 10 MB; alguns provedores rejeitam imagens grandes em threads longas. Salvo neste dispositivo.",
   "1665f300c7036112": "Redefinir o redimensionamento de imagens anexadas para o padrão",
   "299583213d216715": "redimensionar reduzir 2000px original resolução total foto captura envio compositor",
-  "4817dcff4ca87b3a": [["elapsed"], "% usado até agora"],
   "7c7f3fb4d7300bb8": "Import Claude session…",
   "db3c90fe94ca0ca6": "Continue a Claude Code session by its ID or title",
   "34dfad9ec9841399": "Could not search Claude sessions.",

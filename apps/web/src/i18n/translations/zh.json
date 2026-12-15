@@ -21846,7 +21846,6 @@
   "0385e3e3daecde0e": "将附加图片的长边缩放至最多 2000px。关闭后可在 10 MB 以内保留原始尺寸；部分提供商可能会在长对话中拒绝过大的图片。仅保存在此设备上。",
   "1665f300c7036112": "将图片附件缩放重置为默认设置",
   "299583213d216715": "缩放 压缩 2000px 原图 原始分辨率 照片 截图 上传 输入框",
-  "4817dcff4ca87b3a": ["此时应已用 ", ["elapsed"], "%"],
   "7c7f3fb4d7300bb8": "Import Claude session…",
   "db3c90fe94ca0ca6": "Continue a Claude Code session by its ID or title",
   "34dfad9ec9841399": "Could not search Claude sessions.",
