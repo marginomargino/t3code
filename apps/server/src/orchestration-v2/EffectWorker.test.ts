@@ -123,6 +123,12 @@ function makeExecutorLayer(input: {
   );
   return Layer.fresh(EffectWorker.layerExecutor).pipe(
     Layer.provide(Layer.merge(baseRuntime, overrides)),
+    // The `! cmd` executor reads its log and workspace paths from the server config.
+    Layer.provide(
+      ServerConfig.layerTest(process.cwd(), { prefix: "t3-effect-worker-" }).pipe(
+        Layer.provide(NodeServices.layer),
+      ),
+    ),
   );
 }
 
