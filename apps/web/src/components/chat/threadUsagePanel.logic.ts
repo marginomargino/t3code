@@ -1,8 +1,8 @@
 import type { ServerProviderUsageWindow } from "@t3tools/contracts";
 import { displayLimitWindows, type LimitPool } from "@t3tools/shared/usageLimits";
-import { msg } from "gt-react";
+import { mSource, msg } from "gt-react";
 
-import { m, type MessageResolver } from "~/i18n/messages";
+import type { MessageResolver } from "~/i18n/messages";
 
 export interface UsageLimitRow {
   readonly id: string;
@@ -42,7 +42,7 @@ function shortLabel(window: PoolWindow, resolve: MessageResolver) {
  */
 export function usageLimitRows(
   pool: LimitPool,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): readonly UsageLimitRow[] {
   const windows = displayLimitWindows(pool);
   const hasRateWindows = windows.some(
