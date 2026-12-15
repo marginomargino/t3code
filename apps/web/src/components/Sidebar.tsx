@@ -3408,7 +3408,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 environmentFilter:
                   environmentLabelById.size > 1
                     ? {
-                        label: environmentLabelById.get(thread.environmentId) ?? gt`this environment`,
+                        label:
+                          environmentLabelById.get(thread.environmentId) ?? gt`this environment`,
                         isActive: environmentScopeId === thread.environmentId,
                       }
                     : null,
