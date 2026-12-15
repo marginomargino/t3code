@@ -422,11 +422,12 @@ const makeImporter = Effect.fn(function* (
                 ),
               readClaudeSession: (match) =>
                 Effect.succeed(
-                  candidates.find(
-                    (entry) =>
-                      entry._tag === "Importable" &&
-                      entry.source.providerSessionId === match.sessionId,
-                  ) ?? null,
+                  candidates.flatMap((entry) =>
+                    entry._tag === "Importable" &&
+                    entry.source.providerSessionId === match.sessionId
+                      ? [entry]
+                      : [],
+                  )[0] ?? null,
                 ),
             }),
           ),
