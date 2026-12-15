@@ -7,10 +7,12 @@ import {
   ProjectId,
   ProviderDriverKind,
   ProviderInstanceId,
+  TextGenerationError,
   ThreadId,
   type OrchestrationV2DomainEvent,
 } from "@t3tools/contracts";
 import type { ThreadFindInput } from "@t3tools/provider-core/server/textGeneration";
+import * as TextGenerationOperations from "@t3tools/provider-core/server/textGenerationOperations";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -175,12 +177,14 @@ const harness = (reply: (input: ThreadFindInput) => ReadonlyArray<string>) =>
         Layer.provide(NodeServices.layer),
       ),
       Layer.succeed(TextGeneration.TextGeneration, {
-        generateTranscriptionPostProcessing: () => Effect.die("unused"),
-        generateCommitMessage: () => Effect.die("unused"),
-        generatePrContent: () => Effect.die("unused"),
-        generateBranchName: () => Effect.die("unused"),
-        generateThreadTitle: () => Effect.die("unused"),
-        generateReviewGuide: () => Effect.die("unused"),
+        ...TextGenerationOperations.fromRunner("ThreadFindTest", (request) =>
+          Effect.fail(
+            new TextGenerationError({
+              operation: request.operation,
+              detail: `Unexpected test operation: ${request.operation}.`,
+            }),
+          ),
+        ),
         findThreads: (input) =>
           Ref.update(calls, (all) => [...all, input]).pipe(
             Effect.as({

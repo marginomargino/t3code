@@ -1,6 +1,6 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentId, ScopedThreadRef } from "@t3tools/contracts";
-import { msg, part, plural, T, useGT, Var } from "gt-react";
+import { getMessages, msg, part, plural, T, useGT, Var } from "gt-react";
 import { XIcon } from "lucide-react";
 
 import {
@@ -11,7 +11,6 @@ import {
   useAiThreadFindStore,
 } from "../aiThreadFindStore";
 import { useThreadActions } from "../hooks/useThreadActions";
-import { m } from "../i18n/messages";
 import { orchestrationEnvironment } from "../state/orchestration";
 import { useAtomCommand } from "../state/use-atom-command";
 import { formatRelativeTimeLabel } from "../timestampFormat";
@@ -46,6 +45,7 @@ export function useStartAiThreadFind() {
     announcement = null;
     const run = startAiThreadFind(description, environmentId);
     const result = await findThreads({ environmentId, input: { description } });
+    const m = await getMessages();
     const settled = settleAiThreadFind(
       run,
       result._tag === "Success"
