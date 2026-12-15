@@ -348,7 +348,7 @@ export function useThreadActionMenu(input: {
           try {
             await restartAgentSession(threadRef);
           } catch (error) {
-            failureToast("Failed to restart agent session", error);
+            failureToast(m(msg("Failed to restart agent session")), error, m);
           }
           return;
         case "share-guest":
