@@ -1310,6 +1310,7 @@ it.effect(
         Effect.provide(
           layerTest({
             state,
+            idleTimeoutMs: 60_000,
             hasPendingBackgroundWork: Ref.get(backgroundWork),
             installationGateLayer: Layer.succeed(
               ProviderInstallationGate.ProviderInstallationGate,
