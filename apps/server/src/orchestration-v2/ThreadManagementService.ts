@@ -1940,6 +1940,7 @@ const make = Effect.gen(function* () {
         sourceThreadId: input.threadId,
         targetThreadId: parentThreadId,
         sourcePoint: { type: "run", runId: recapRun.id },
+        finalReplyOnly: true,
         createdBy: "user",
         creationSource: "web",
       });

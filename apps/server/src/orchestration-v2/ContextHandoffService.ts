@@ -56,6 +56,22 @@ export class ContextHandoffPrepareError extends Schema.TaggedError<ContextHandof
 export const ContextHandoffServiceV2Error = Schema.Union([ContextHandoffPrepareError]);
 export type ContextHandoffServiceV2Error = typeof ContextHandoffServiceV2Error.Type;
 
+type ForkMergeHandoffInput = {
+  readonly sourceThreadId: ThreadId;
+  readonly targetThreadId: ThreadId;
+  readonly targetRunId: RunId;
+  readonly transferId: OrchestrationV2ContextHandoff["transferId"];
+  readonly fromProviderThreadIds: ReadonlyArray<ProviderThreadId>;
+  readonly toProviderThreadId: ProviderThreadId;
+  readonly fromProviderInstanceId: ProviderInstanceId;
+  readonly toProviderInstanceId: ProviderInstanceId;
+  readonly coveredRunOrdinals: OrchestrationV2ContextHandoff["coveredRunOrdinals"];
+  readonly createdAt: DateTime.Utc;
+} & (
+  | { readonly deltaItems: ReadonlyArray<OrchestrationV2TurnItem> }
+  | { readonly sourceThreadTitle: string; readonly finalReply?: OrchestrationV2TurnItem }
+);
+
 export interface ContextHandoffServiceV2Shape {
   readonly prepareLegacyImport: (input: {
     readonly threadId: ThreadId;
@@ -65,21 +81,9 @@ export interface ContextHandoffServiceV2Shape {
     readonly items: ReadonlyArray<OrchestrationV2TurnItem>;
     readonly createdAt: DateTime.Utc;
   }) => Effect.Effect<OrchestrationV2ContextHandoff, ContextHandoffServiceV2Error>;
-  readonly prepareForkDelta: (input: {
-    readonly sourceThreadId: ThreadId;
-    readonly targetThreadId: ThreadId;
-    readonly targetRunId: RunId;
-    readonly transferId: OrchestrationV2ContextHandoff["transferId"];
-    readonly fromProviderThreadIds: ReadonlyArray<ProviderThreadId>;
-    readonly toProviderThreadId: ProviderThreadId;
-    readonly fromProviderInstanceId: ProviderInstanceId;
-    readonly toProviderInstanceId: ProviderInstanceId;
-    readonly sourceThreadTitle: string;
-    /** The fork's last reply at the merge point, such as a Finalize recap. */
-    readonly finalReply?: OrchestrationV2TurnItem;
-    readonly coveredRunOrdinals: OrchestrationV2ContextHandoff["coveredRunOrdinals"];
-    readonly createdAt: DateTime.Utc;
-  }) => Effect.Effect<OrchestrationV2ContextHandoff, ContextHandoffServiceV2Error>;
+  readonly prepareForkDelta: (
+    input: ForkMergeHandoffInput,
+  ) => Effect.Effect<OrchestrationV2ContextHandoff, ContextHandoffServiceV2Error>;
   readonly prepareProviderHandoff: (input: {
     readonly threadId: ThreadId;
     /** Thread that shows the items, when `threadId` does not (a side chat's parent). */
@@ -266,6 +270,27 @@ function summarizeDeltaItem(item: OrchestrationV2TurnItem): string | null {
     default:
       return null;
   }
+}
+
+function makeForkDeltaSummary(input: {
+  readonly sourceThreadId: ThreadId;
+  readonly targetThreadId: ThreadId;
+  readonly coveredRunOrdinals: OrchestrationV2ContextHandoff["coveredRunOrdinals"];
+  readonly deltaItems: ReadonlyArray<OrchestrationV2TurnItem>;
+}): string {
+  const itemLines = input.deltaItems.flatMap((item) => {
+    const line = summarizeDeltaItem(item);
+    return line === null ? [] : [line];
+  });
+  return [
+    "Merge-back context from forked conversation.",
+    `Source thread: ${input.sourceThreadId}`,
+    `Target thread: ${input.targetThreadId}`,
+    `Covered fork runs: ${input.coveredRunOrdinals.from}-${input.coveredRunOrdinals.to}`,
+    "",
+    "Fork delta:",
+    ...(itemLines.length === 0 ? ["- No user-visible delta items."] : itemLines),
+  ].join("\n");
 }
 
 function makeForkMergePointer(input: {
@@ -553,20 +578,7 @@ const makeContextHandoffService = Effect.fn("orchestrationV2.ContextHandoffServi
     );
 
     const prepareForkDelta = Effect.fn("orchestrationV2.contextHandoff.prepareForkDelta")(
-      function* (input: {
-        readonly sourceThreadId: ThreadId;
-        readonly targetThreadId: ThreadId;
-        readonly targetRunId: RunId;
-        readonly transferId: OrchestrationV2ContextHandoff["transferId"];
-        readonly fromProviderThreadIds: ReadonlyArray<ProviderThreadId>;
-        readonly toProviderThreadId: ProviderThreadId;
-        readonly fromProviderInstanceId: ProviderInstanceId;
-        readonly toProviderInstanceId: ProviderInstanceId;
-        readonly sourceThreadTitle: string;
-        readonly finalReply?: OrchestrationV2TurnItem;
-        readonly coveredRunOrdinals: OrchestrationV2ContextHandoff["coveredRunOrdinals"];
-        readonly createdAt: DateTime.Utc;
-      }) {
+      function* (input: ForkMergeHandoffInput) {
         const handoffId = yield* idAllocator.allocate
           .contextHandoff({
             threadId: input.targetThreadId,
@@ -585,9 +597,44 @@ const makeContextHandoffService = Effect.fn("orchestrationV2.ContextHandoffServi
                 }),
             ),
           );
-        const finalReply =
-          input.finalReply === undefined ? null : historicalMessage(input.finalReply);
-        const pointer = makeForkMergePointer({ ...input, hasFinalReply: finalReply !== null });
+        const { summaryText, history } = (() => {
+          if ("deltaItems" in input) {
+            const coverage = handoffCoverage({
+              threadId: input.sourceThreadId,
+              coveredRunOrdinals: input.coveredRunOrdinals,
+              items: input.deltaItems,
+            });
+            const selected = selectHistory({
+              messages: input.deltaItems.flatMap((item) => {
+                const message = historicalMessage(limitCommandOutput(withReplySources(item)));
+                return message === null ? [] : [message];
+              }),
+              coverage,
+              budget: historyBudget,
+            });
+            observe?.("handoff", input.deltaItems, selected.messages);
+            return {
+              summaryText: makeForkDeltaSummary(input),
+              history: {
+                messages: selected.messages,
+                coverage,
+                omittedItems: selected.omittedItems,
+                omittedItemIds: selected.omittedItemIds,
+              },
+            };
+          }
+          const finalReply =
+            input.finalReply === undefined ? null : historicalMessage(input.finalReply);
+          const pointer = makeForkMergePointer({ ...input, hasFinalReply: finalReply !== null });
+          return {
+            summaryText: pointer,
+            history: {
+              messages: finalReply === null ? [] : [finalReply],
+              coverage: pointer,
+              omittedItems: 0,
+            },
+          };
+        })();
         return {
           id: handoffId,
           transferId: input.transferId,
@@ -599,12 +646,8 @@ const makeContextHandoffService = Effect.fn("orchestrationV2.ContextHandoffServi
           strategy: "fork_delta_summary",
           status: "ready",
           summaryMessageId: null,
-          summaryText: pointer,
-          history: {
-            messages: finalReply === null ? [] : [finalReply],
-            coverage: pointer,
-            omittedItems: 0,
-          },
+          summaryText,
+          history,
           createdByProviderInstanceId: null,
           createdAt: input.createdAt,
           updatedAt: input.createdAt,

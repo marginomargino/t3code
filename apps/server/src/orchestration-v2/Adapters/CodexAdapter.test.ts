@@ -331,7 +331,7 @@ describe("CodexAdapter runtime policy", () => {
   it.effect("tells a fork thread its own id and its parent's in developer context", () =>
     Effect.gen(function* () {
       const build = (input: { readonly hasT3Mcp: boolean; readonly fork: boolean }) =>
-        CodexAdapterV2.buildCodexTurnStartParams({
+        CodexAdapter.buildCodexTurnStartParams({
           nativeThreadId: "native-fork",
           codexInput: [{ type: "text", text: "continue" }],
           runtimePolicy: { runtimeMode: "full-access", interactionMode: "default", cwd: null },

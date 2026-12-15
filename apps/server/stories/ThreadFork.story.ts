@@ -262,6 +262,67 @@ describe("Spec: Thread Fork, Side Chats & Merge Back", () => {
     },
   );
 
+  it.effect("only carries the final reply when merging sibling forks by final reply", () => {
+    const parent = Thread.ref("reply-merge-parent");
+    const fork = Thread.ref("reply-merge-fork");
+    const sibling = Thread.ref("reply-merge-sibling");
+    return story(
+      Story.runningTurn(parent, "start feature"),
+      Story.emit(Provider.turnCompleted(parent)),
+      Story.when(Thread.fork(parent, fork, { title: "Spike A" })),
+      Story.when(Thread.fork(parent, sibling, { title: "Spike B" })),
+      ...(
+        [
+          [fork, "prototype optimization", "FORK_BENCHMARK_2X_FASTER"],
+          [sibling, "second prototype", "SIBLING_RESULT"],
+        ] as const
+      ).flatMap(([child, prompt, reply]) => [
+        Story.when(Thread.send(child, prompt)),
+        Story.call(Provider.forkThread, { threadId: child }),
+        Story.succeed(Provider.forkThread),
+        ...Story.turnStarts(child, prompt),
+        Story.emit(Provider.assistantMessage(child, reply)),
+        Story.emit(Provider.turnCompleted(child)),
+        Story.when(Thread.mergeBack(child, parent, { finalReplyOnly: true })),
+        Story.when(Thread.send(parent, "apply merged findings")),
+        ...Story.turnStarts(parent, new RegExp(reply + "[\\s\\S]*apply merged findings")),
+        Story.emit(Provider.turnCompleted(parent)),
+      ]),
+      Story.projection(parent, (p) => {
+        const merges = p.contextTransfers.filter((transfer) => transfer.type === "merge_back");
+        assert.deepEqual(
+          merges.map((transfer) => [transfer.sourceThreadId, transfer.status]),
+          [
+            [fork, "consumed"],
+            [sibling, "consumed"],
+          ],
+        );
+        assert.deepEqual(
+          p.turnItems.flatMap((item) => (item.type === "merge_back" ? [item.sourceThreadId] : [])),
+          [fork, sibling],
+        );
+        const handoffs = merges.map((transfer) =>
+          p.contextHandoffs.find((handoff) => handoff.transferId === transfer.id),
+        );
+        assert.deepEqual(
+          handoffs.map((handoff) =>
+            handoff?.history?.messages.map((message) => [message.role, message.text]),
+          ),
+          [[["assistant", "FORK_BENCHMARK_2X_FASTER"]], [["assistant", "SIBLING_RESULT"]]],
+        );
+        for (const [handoff, source, prompt] of [
+          [handoffs[0], fork, "prototype optimization"],
+          [handoffs[1], sibling, "second prototype"],
+        ] as const) {
+          assert.isDefined(handoff);
+          assert.include(handoff.summaryText, source);
+          assert.include(handoff.summaryText, "t3_thread_read");
+          assert.notInclude(handoff.summaryText, prompt);
+        }
+      }),
+    );
+  });
+
   it.effect(
     "keeps a fork's inherited history visible after the source rolls back, and excludes turns rewound before the fork",
     () => {
