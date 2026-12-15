@@ -8,6 +8,7 @@ import { fromRunner } from "@t3tools/provider-core/server/textGenerationOperatio
 import { assert, it } from "@effect/vitest";
 import {
   AcpRegistryOperationError,
+  ClaudeSessionNotFoundError,
   EventId,
   MessageId,
   ProjectId,
@@ -289,6 +290,10 @@ it.effect(
           AgentSessionImporter.AgentSessionImporter,
           AgentSessionImporter.AgentSessionImporter.of({
             importRecentAgentThreads: () => Effect.die("unused"),
+            // No Claude sessions on disk: search finds none and an import names the missing one.
+            searchClaudeSessions: () => Effect.succeed({ sessions: [] }),
+            importClaudeSession: ({ sessionId }) =>
+              Effect.failSync(() => new ClaudeSessionNotFoundError({ sessionId })),
             importNativeHistory: ({ threadId, workspaceRoot }) =>
               Effect.sync(() => repaired.push({ threadId, workspaceRoot })).pipe(Effect.as(1)),
           }),
