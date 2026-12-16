@@ -136,6 +136,27 @@ it("stamps authoritative provenance on commands that create threads or messages"
   expect(stamped).not.toHaveProperty("delegatedFrom");
   expect(stamped).not.toHaveProperty("initialMessage");
   expect(stamped).not.toHaveProperty("workflowRun");
+
+  const fork = ThreadManagementService.withCreationProvenance(
+    {
+      type: "thread.fork",
+      createdBy: "agent",
+      creationSource: "mcp",
+      commandId: CommandId.make("command:thread-management:fork"),
+      sourceThreadId: ThreadId.make("thread:thread-management:create"),
+      targetThreadId: ThreadId.make("thread:thread-management:fork"),
+      sourcePoint: { type: "latest_stable" },
+      initialMessage: {
+        messageId: MessageId.make("message:thread-management:fork"),
+        text: "Forged",
+        attachments: [],
+        workspaceStrategy: { type: "worktree" },
+      },
+    },
+    { createdBy: "user", creationSource: "web" },
+  );
+  expect(fork).toMatchObject({ createdBy: "user", creationSource: "web" });
+  expect(fork).not.toHaveProperty("initialMessage");
 });
 
 it.effect(
@@ -192,6 +213,28 @@ it.effect(
       );
       expect(error).toMatchObject({ projectId, instanceId });
       expect((yield* orchestrator.getThreadProjection(threadId)).runs).toHaveLength(0);
+
+      // A fork's first message would start a run on the inherited, disabled instance.
+      const forkError = yield* Effect.flip(
+        threads.dispatch({
+          type: "thread.fork",
+          commandId: CommandId.make("command:chokepoint:fork"),
+          sourceThreadId: threadId,
+          targetThreadId: ThreadId.make("thread:thread-management:chokepoint-fork"),
+          sourcePoint: { type: "latest_stable" },
+          initialMessage: {
+            messageId: MessageId.make("message:chokepoint:fork"),
+            text: "Fork task",
+            attachments: [],
+          },
+          createdBy: "agent",
+          creationSource: "mcp",
+        }),
+      );
+      expect(forkError).toBeInstanceOf(
+        ThreadManagementService.ThreadManagementProviderInstanceDisabledError,
+      );
+      expect(forkError).toMatchObject({ projectId, instanceId });
 
       const replayCommandId = CommandId.make("command:chokepoint:replay");
       yield* receipts.insertIfAbsent({
