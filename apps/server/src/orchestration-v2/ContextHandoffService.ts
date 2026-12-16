@@ -179,8 +179,14 @@ const readOwnHistoryItems = Effect.fn("orchestrationV2.contextHandoff.readOwnHis
     source: ForkHistorySource,
     throughRun: Pick<OrchestrationV2Run, "ordinal">,
     fork: OrchestrationV2AppThread,
+    forkCreatedInCommand = false,
   ) {
-    const inheritedRunIds = new Set(yield* projectionStore.getForkSourceRunIds(fork.id));
+    // A fork's first message can run before its inherited run IDs have been stored.
+    const inheritedRunIds = new Set(
+      forkCreatedInCommand
+        ? source.runs.filter((run) => run.status !== "rolled_back").map((run) => run.id)
+        : yield* projectionStore.getForkSourceRunIds(fork.id),
+    );
     const throughRuns = source.runs
       .filter((run) => run.ordinal <= throughRun.ordinal && inheritedRunIds.has(run.id))
       .map((run) =>
@@ -252,13 +258,20 @@ export const readForkHistoryItems = Effect.fn(
   projectionStore: ForkHistoryStore,
   throughRun: Pick<OrchestrationV2Run, "id" | "threadId" | "ordinal">,
   fork: OrchestrationV2AppThread,
+  forkCreatedInCommand = false,
 ) {
   const source = yield* projectionStore.getThreadRecords(
     throughRun.threadId,
     ["runs", "attempts"],
     { throughRunId: throughRun.id, supersededAttemptsOnly: true },
   );
-  const own = yield* readOwnHistoryItems(projectionStore, source, throughRun, fork);
+  const own = yield* readOwnHistoryItems(
+    projectionStore,
+    source,
+    throughRun,
+    fork,
+    forkCreatedInCommand,
+  );
   const inherited = own.cleared
     ? []
     : yield* readInheritedHandoffItems(projectionStore, source.thread);
