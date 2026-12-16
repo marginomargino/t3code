@@ -125,9 +125,13 @@ export function withCreationProvenance(
       } = command;
       return { ...rest, ...provenance };
     }
+    case "thread.fork": {
+      // Only an agent's fork prepares a first message's worktree, so a client's carries none.
+      const { initialMessage: _initialMessage, ...rest } = command;
+      return { ...rest, ...provenance };
+    }
     case "message.dispatch":
     case "runtime-request.respond":
-    case "thread.fork":
     case "thread.merge_back":
     case "delegated_task.request":
       return { ...command, ...provenance };
@@ -919,6 +923,19 @@ const make = Effect.gen(function* () {
             }),
           ),
         );
+      // A fork's first message starts a run on its own pick or the source's inherited one.
+      case "thread.fork":
+        return command.initialMessage === undefined
+          ? Effect.void
+          : orchestrator.getThreadRecords(command.sourceThreadId, []).pipe(
+              Effect.flatMap((source) =>
+                assertProviderInstanceEnabled({
+                  projectId: source.thread.projectId,
+                  commandId: command.commandId,
+                  instanceId: (command.modelSelection ?? source.thread.modelSelection).instanceId,
+                }),
+              ),
+            );
       case "delegated_task.request":
         return orchestrator.getThreadRecords(command.parentThreadId, []).pipe(
           Effect.flatMap((parent) =>

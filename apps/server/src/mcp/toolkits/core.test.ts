@@ -1,4 +1,4 @@
-import { expect, it } from "@effect/vitest";
+import { assert, expect, it } from "@effect/vitest";
 import {
   ChatImageAttachment,
   CommandId,
@@ -15,6 +15,7 @@ import {
   ScheduledTaskId,
   ThreadId,
   TurnItemId,
+  type OrchestrationV2Command,
   type OrchestrationV2DomainEvent,
   type OrchestrationV2ProjectedTurnItem,
   type OrchestrationV2ThreadShell,
@@ -23,6 +24,7 @@ import {
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
 import { formatAssistantCitationHref } from "@t3tools/shared/assistantCitations";
 import { htmlRenderFromToolItem } from "@t3tools/shared/toolOutput";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { FetchHttpClient } from "effect/http";
@@ -52,6 +54,7 @@ import {
   OrchestratorThreadMovedError,
 } from "../../orchestration-v2/Orchestrator.ts";
 import * as ProviderAdapterRegistry from "../../orchestration-v2/ProviderAdapterRegistry.ts";
+import * as ThreadLaunch from "../../orchestration-v2/ThreadLaunchService.ts";
 import * as ThreadManagement from "../../orchestration-v2/ThreadManagementService.ts";
 import * as ThreadViewers from "../../orchestration-v2/ThreadViewers.ts";
 import * as PreviewBrowser from "../../preview/PreviewBrowser.ts";
@@ -123,6 +126,9 @@ interface CoreSupportOptions {
   readonly wrapThreads?: (
     real: ThreadManagement.ThreadManagementService["Service"],
   ) => Partial<ThreadManagement.ThreadManagementService["Service"]>;
+  readonly wrapThreadLaunch?: (
+    real: ThreadLaunch.ThreadLaunchService["Service"],
+  ) => Partial<ThreadLaunch.ThreadLaunchService["Service"]>;
   readonly wrapScheduledTasks?: (
     real: ScheduledTaskService.ScheduledTaskService["Service"],
   ) => Partial<ScheduledTaskService.ScheduledTaskService["Service"]>;
@@ -193,9 +199,23 @@ const layerCoreSupport = (options: CoreSupportOptions = {}) => {
           ),
         ).pipe(Layer.provide(layerSupport));
 
+  const layerThreadLaunch =
+    options.wrapThreadLaunch === undefined
+      ? Layer.empty
+      : Layer.effect(
+          ThreadLaunch.ThreadLaunchService,
+          Effect.map(ThreadLaunch.ThreadLaunchService, (real) =>
+            ThreadLaunch.ThreadLaunchService.of({
+              ...real,
+              ...options.wrapThreadLaunch!(real),
+            }),
+          ),
+        ).pipe(Layer.provide(layerSupport));
+
   return Layer.mergeAll(
     layerSupport,
     layerThreads,
+    layerThreadLaunch,
     layerScheduledTasks,
     DocumentText.layer.pipe(Layer.provide(layerSupport)),
     FetchHttpClient.layer,
@@ -629,6 +649,238 @@ it.effect(
               projectId: ProjectId.make("other-project"),
             },
           ],
+        }),
+      ),
+    );
+  },
+);
+
+it.effect("refuses a fork from an agent-created fork and a worktree fork without a task", () => {
+  const agentForkId = ThreadId.make("mcp-core-agent-fork");
+  const dispatched: Array<string> = [];
+  return Effect.gen(function* () {
+    const server = yield* McpServer.McpServer;
+    const fork = (args: Record<string, unknown>, caller: ThreadId = threadId) =>
+      server.callTool({ name: "t3_thread_transfer", arguments: { action: "fork", ...args } }).pipe(
+        Effect.provideService(McpInvocationContext.McpInvocationContext, {
+          ...scope,
+          thread: { ...scope.thread!, threadId: caller },
+        }),
+        Effect.provideService(McpSchema.McpServerClient, client),
+      );
+
+    for (const refused of [yield* fork({ threadId: agentForkId }), yield* fork({}, agentForkId)]) {
+      expect(declaredFailure(refused)).toMatchObject({
+        code: "invalid_request",
+        message: expect.stringContaining("agent-created fork cannot be forked"),
+      });
+    }
+    for (const message of [undefined, "  "]) {
+      expect(
+        declaredFailure(
+          yield* fork({ worktree: {}, ...(message === undefined ? {} : { message }) }),
+        ),
+      ).toMatchObject({
+        code: "invalid_request",
+        message: expect.stringContaining("`worktree` needs `message`"),
+      });
+    }
+    expect(dispatched).toEqual([]);
+  }).pipe(
+    Effect.provide(
+      layerThreadServer({
+        seedThreads: [
+          McpToolAccessTestkit.liveThreadShell(threadId),
+          {
+            ...McpToolAccessTestkit.liveThreadShell(agentForkId, {
+              activeRunId: RunId.make("run:mcp-core-agent-fork"),
+            }),
+            createdBy: "agent",
+            creationSource: "mcp",
+            lineage: {
+              rootThreadId: threadId,
+              parentThreadId: threadId,
+              relationshipToParent: "fork",
+            },
+          },
+        ],
+        wrapThreads: (real) => ({
+          dispatch: (command) =>
+            Effect.sync(() => {
+              dispatched.push(command.type);
+            }).pipe(Effect.andThen(real.dispatch(command))),
+        }),
+      }),
+    ),
+  );
+});
+
+it.effect("one fork call commits the task, model and worktree and prepares its run", () => {
+  const sourceId = ThreadId.make("mcp-core-fork-source");
+  const forks: Array<OrchestrationV2Command> = [];
+  const prepared: Array<unknown> = [];
+  const modelSelection = { instanceId: "codex", model: "gpt-5-mini" };
+  return Effect.gen(function* () {
+    const server = yield* McpServer.McpServer;
+    const result = yield* server
+      .callTool({
+        name: "t3_thread_transfer",
+        arguments: {
+          action: "fork",
+          threadId: sourceId,
+          message: "Try the other approach",
+          worktree: {},
+          modelSelection,
+        },
+      })
+      .pipe(
+        Effect.provideService(
+          McpInvocationContext.McpInvocationContext,
+          clientScope("full-access"),
+        ),
+        Effect.provideService(McpSchema.McpServerClient, client),
+      );
+    expect(result.isError).toBe(false);
+    const fork = forks[0];
+    assert(fork?.type === "thread.fork");
+    expect(fork).toMatchObject({
+      sourceThreadId: sourceId,
+      modelSelection,
+      initialMessage: { text: "Try the other approach", workspaceStrategy: { type: "worktree" } },
+    });
+    expect(prepared).toEqual([
+      {
+        commandId: fork.commandId,
+        threadId: fork.targetThreadId,
+        runId: RunId.make("run:mcp-core-fork"),
+      },
+    ]);
+    expect(result.structuredContent).toMatchObject({
+      targetThreadId: fork.targetThreadId,
+      link: expect.stringContaining(fork.targetThreadId),
+    });
+  }).pipe(
+    Effect.provide(
+      layerThreadServer({
+        seedThreads: [McpToolAccessTestkit.liveThreadShell(sourceId)],
+        wrapThreads: (real) => ({
+          dispatch: (command) =>
+            command.type !== "thread.fork"
+              ? real.dispatch(command)
+              : Effect.sync(() => {
+                  forks.push(command);
+                  const runId = RunId.make("run:mcp-core-fork");
+                  const occurredAt = DateTime.makeUnsafe("2026-07-24T09:00:00.000Z");
+                  return {
+                    sequence: 9,
+                    storedEvents: [
+                      {
+                        sequence: 9,
+                        commandId: command.commandId,
+                        event: {
+                          id: EventId.make("event:mcp-core-fork-run"),
+                          type: "run.created",
+                          threadId: command.targetThreadId,
+                          runId,
+                          occurredAt,
+                          payload: {
+                            id: runId,
+                            threadId: command.targetThreadId,
+                            ordinal: 1,
+                            providerInstanceId: ProviderInstanceId.make("codex"),
+                            modelSelection: command.modelSelection!,
+                            providerThreadId: null,
+                            userMessageId: MessageId.make("message:mcp-core-fork"),
+                            rootNodeId: null,
+                            activeAttemptId: null,
+                            status: "preparing",
+                            requestedAt: occurredAt,
+                            startedAt: null,
+                            completedAt: null,
+                            checkpointId: null,
+                            contextHandoffId: null,
+                            workspacePreparation: {
+                              type: "worktree",
+                              baseRef: "refs/t3/orchestration-v2/checkpoints/x/ordinal/1",
+                            },
+                          },
+                        },
+                      },
+                    ],
+                  };
+                }),
+        }),
+        wrapThreadLaunch: () => ({
+          isSingleRepositoryProject: () => Effect.succeed(true),
+          prepareRun: (input) =>
+            Effect.sync(() => {
+              prepared.push(input);
+            }),
+        }),
+      }),
+    ),
+  );
+});
+
+it.effect(
+  "refuses a worktree fork in a multi-repository project and a model pick above the caller",
+  () => {
+    const sourceId = ThreadId.make("mcp-core-fork-limits");
+    const dispatched: Array<string> = [];
+    return Effect.gen(function* () {
+      const server = yield* McpServer.McpServer;
+      const fork = (access: "approval-required" | "full-access", args: Record<string, unknown>) =>
+        server
+          .callTool({
+            name: "t3_thread_transfer",
+            arguments: { action: "fork", threadId: sourceId, ...args },
+          })
+          .pipe(
+            Effect.provideService(McpInvocationContext.McpInvocationContext, clientScope(access)),
+            Effect.provideService(McpSchema.McpServerClient, client),
+          );
+      expect(
+        declaredFailure(yield* fork("full-access", { message: "Parallel work", worktree: {} })),
+      ).toMatchObject({
+        code: "invalid_request",
+        message: expect.stringContaining("single-repository project"),
+      });
+      expect(
+        declaredFailure(
+          yield* fork("approval-required", {
+            modelSelection: {
+              instanceId: "acp-agent",
+              model: "default",
+              options: [{ id: "_t3/session-mode", value: "yolo" }],
+            },
+          }),
+        ),
+      ).toMatchObject({ code: "runtime_mode_escalation_denied" });
+      expect(dispatched).toEqual([]);
+    }).pipe(
+      Effect.provide(
+        layerThreadServer({
+          seedThreads: [
+            {
+              ...McpToolAccessTestkit.liveThreadShell(sourceId, {
+                runtimeMode: "approval-required",
+                activeRunId: null,
+              }),
+              providerInstanceId: ProviderInstanceId.make("acp-agent"),
+              modelSelection: {
+                instanceId: ProviderInstanceId.make("acp-agent"),
+                model: "default",
+                options: [{ id: "_t3/session-mode", value: "ask" }],
+              },
+            },
+          ],
+          wrapThreads: (real) => ({
+            dispatch: (command) =>
+              Effect.sync(() => {
+                dispatched.push(command.type);
+              }).pipe(Effect.andThen(real.dispatch(command))),
+          }),
+          wrapThreadLaunch: () => ({ isSingleRepositoryProject: () => Effect.succeed(false) }),
         }),
       ),
     );

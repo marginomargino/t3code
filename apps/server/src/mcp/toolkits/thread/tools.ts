@@ -16,6 +16,7 @@ import {
   OrchestratorMcpFailure,
   OrchestratorMcpModelSelection,
   OrchestrationV2DispatchCommandResult,
+  GitRefName,
   ThreadGroup,
   ThreadId,
   RunId,
@@ -31,6 +32,7 @@ import { McpSchema, Tool, Toolkit } from "effect/ai";
 import * as ThreadSearch from "../../../orchestration-v2/ThreadSearch.ts";
 import * as ProviderRegistry from "../../../provider/ProviderRegistry.ts";
 import * as ScheduledTaskService from "../../../scheduledTasks/ScheduledTaskService.ts";
+import * as ThreadLaunchService from "../../../orchestration-v2/ThreadLaunchService.ts";
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 
@@ -191,7 +193,7 @@ const ThreadConfigureTool = Tool.make("t3_thread_configure", {
 const ThreadTransferTool = Tool.make("t3_thread_transfer", {
   ...commandTool,
   description:
-    "Move context between threads. Omit `threadId` for this thread. fork: copy it from `sourcePoint` (default latest stable run) into a new thread with the same setup; no turn runs yet. merge_back: merge it from `sourcePoint` into a related `targetThreadId` in the same project. status: its context transfers.",
+    "Move context between threads. Omit `threadId` for this thread. fork: copy it from `sourcePoint` (default latest stable run) into a new thread with the same setup; no turn runs without `message`. One fork call gives the new thread this thread's history and can set `message`, `worktree` and `modelSelection` at once; it includes only the last finished turn, so pass current-turn findings in `message`. merge_back: merge it from `sourcePoint` into a related `targetThreadId` in the same project. status: its context transfers.",
   parameters: Schema.Struct({
     action: Schema.Literals(["fork", "merge_back", "status"]),
     environmentId: OrchestratorMcpEnvironmentTarget,
@@ -199,9 +201,25 @@ const ThreadTransferTool = Tool.make("t3_thread_transfer", {
     sourcePoint: Schema.optional(OrchestrationV2ThreadForkSourcePoint),
     targetThreadId: Schema.optional(ThreadId),
     title: Schema.optional(TrimmedNonEmptyString),
+    message: Schema.optional(
+      Schema.String.check(Schema.isMaxLength(120000)).annotate({
+        description: "fork: the new thread's first task; it starts at once.",
+      }),
+    ),
+    worktree: Schema.optional(
+      Schema.Struct({ branch: Schema.optional(GitRefName) }).annotate({
+        description:
+          "fork: run `message` in a new worktree from the fork point's snapshot. `branch` defaults to a generated name.",
+      }),
+    ),
+    modelSelection: Schema.optional(OrchestratorMcpModelSelection),
   }),
   success: Schema.Union([
-    Schema.Struct({ sequence: NonNegativeInt, targetThreadId: ThreadId }),
+    Schema.Struct({
+      sequence: NonNegativeInt,
+      targetThreadId: ThreadId,
+      link: Schema.optional(Schema.String),
+    }),
     Schema.Struct({
       transfers: Schema.Array(
         Schema.Struct({
@@ -213,6 +231,11 @@ const ThreadTransferTool = Tool.make("t3_thread_transfer", {
       ),
     }),
   ]),
+  dependencies: [
+    ...commandTool.dependencies,
+    ProviderRegistry.ProviderRegistry,
+    ThreadLaunchService.ThreadLaunchService,
+  ],
 }).annotate(Tool.Destructive, true);
 
 const ThreadSearchTool = Tool.make("t3_thread_search", {

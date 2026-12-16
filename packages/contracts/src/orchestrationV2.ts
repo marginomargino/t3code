@@ -3623,6 +3623,29 @@ export const OrchestrationV2DomainEventJson = Schema.Union([
 ]);
 export type OrchestrationV2DomainEventJson = typeof OrchestrationV2DomainEventJson.Type;
 
+/**
+ * A new thread's first message, committed with the thread so no client sees it idle before its
+ * run exists. The run waits for `workspaceStrategy` when given one.
+ */
+export const OrchestrationV2ThreadInitialMessage = Schema.Struct({
+  messageId: MessageId,
+  text: Schema.String,
+  attachments: Schema.Array(ChatAttachment),
+  context: Schema.optional(OrchestrationMessageContext),
+  titleSeed: Schema.optional(TrimmedNonEmptyString),
+  scheduledTaskId: Schema.optional(ScheduledTaskId),
+  senderThreadId: Schema.optional(ThreadId),
+  linkedSender: Schema.optional(OrchestrationV2LinkedSender),
+  outputSchema: Schema.optional(Schema.Record(Schema.String, Schema.Json)),
+  workspaceStrategy: Schema.optional(OrchestrationV2ThreadLaunchWorkspaceStrategy),
+});
+export type OrchestrationV2ThreadInitialMessage = typeof OrchestrationV2ThreadInitialMessage.Type;
+
+/** A fork's new worktree always starts from the snapshot at its fork point. */
+const ForkWorktreeStrategy = WorktreeLaunchStrategy.mapFields(
+  ({ baseRef: _baseRef, startFromOrigin: _startFromOrigin, ...fields }) => fields,
+);
+
 export const OrchestrationV2Command = Schema.Union([
   Schema.Struct({
     type: Schema.Literal("thread.stop"),
@@ -3680,20 +3703,7 @@ export const OrchestrationV2Command = Schema.Union([
      * Only the server sets this. The thread and its first run commit together, so no client sees
      * the thread idle before its run exists. The run waits for `workspaceStrategy` when given one.
      */
-    initialMessage: Schema.optional(
-      Schema.Struct({
-        messageId: MessageId,
-        text: Schema.String,
-        attachments: Schema.Array(ChatAttachment),
-        context: Schema.optional(OrchestrationMessageContext),
-        titleSeed: Schema.optional(TrimmedNonEmptyString),
-        scheduledTaskId: Schema.optional(ScheduledTaskId),
-        senderThreadId: Schema.optional(ThreadId),
-        linkedSender: Schema.optional(OrchestrationV2LinkedSender),
-        outputSchema: Schema.optional(Schema.Record(Schema.String, Schema.Json)),
-        workspaceStrategy: Schema.optional(OrchestrationV2ThreadLaunchWorkspaceStrategy),
-      }),
-    ),
+    initialMessage: Schema.optional(OrchestrationV2ThreadInitialMessage),
   }),
   Schema.Struct({
     type: Schema.Literal("thread.archive"),
@@ -4141,6 +4151,15 @@ export const OrchestrationV2Command = Schema.Union([
     sourcePoint: OrchestrationV2ThreadForkSourcePoint,
     title: Schema.optional(TrimmedNonEmptyString),
     sideChat: Schema.optional(Schema.Boolean),
+    /** Overrides the model the fork inherits. */
+    modelSelection: Schema.optional(ModelSelection),
+    /** The fork's first task, committed with it. A worktree strategy starts it in a new worktree. */
+    initialMessage: Schema.optional(
+      OrchestrationV2ThreadInitialMessage.mapFields((fields) => ({
+        ...fields,
+        workspaceStrategy: Schema.optional(ForkWorktreeStrategy),
+      })),
+    ),
     createdAt: Schema.optional(Schema.DateTimeUtc),
   }),
   Schema.Struct({
