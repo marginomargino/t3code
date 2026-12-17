@@ -287,11 +287,12 @@ it.each([
   ]);
 });
 
-it("joins soft line breaks when an insight appears only inside a code block", () => {
+it("keeps soft line breaks when an insight appears only inside a code block", () => {
   const text = "```text\n`★ Insight ─────`\n```\n\nWrapped\nprose.";
   expect(searchableMessageSegments({ role: "assistant", text, streaming: false })).toEqual([
     "`★ Insight ─────`\n",
-    "Wrapped prose.",
+    "Wrapped",
+    " prose.",
   ]);
 });
 
