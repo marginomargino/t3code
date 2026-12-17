@@ -2,9 +2,10 @@
 // call. Claude's adapter prepares its own, since Claude's settings decide what they inherit.
 import { LISTENER_OWNER_ENV, listenerOwner } from "@t3tools/provider-core/server/listenerOwner";
 import { mcpServerVariableRecord, type ResolvedMcpServer } from "@t3tools/contracts/agentTools";
-import type {
-  McpCommandHost,
-  McpProviderSessionConfig,
+import {
+  withThreadStateDirectory,
+  type McpCommandHost,
+  type McpProviderSessionConfig,
 } from "@t3tools/provider-core/server/mcpSession";
 import { AgentScope } from "@t3tools/shared/AgentScope";
 import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -98,7 +99,7 @@ const make = Effect.gen(function* () {
           if (transport.type !== "stdio" || eager) return { name, transport };
           const server = { name, transport };
           const env = {
-            ...host.environment,
+            ...withThreadStateDirectory(host.environment, session.threadStateDirectory),
             ...mcpServerVariableRecord(transport.env),
             [PortScanner.AGENT_THREAD_ENV]: session.threadId,
             [LISTENER_OWNER_ENV]: listenerOwner(session.providerSessionId),
