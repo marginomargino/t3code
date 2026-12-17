@@ -153,6 +153,7 @@ import { useOrderWhileOpen } from "../hooks/useOrderWhileOpen";
 import { reportProjectFailure, useProjectPin } from "../hooks/useProjectGroupUpdate";
 import {
   readEnvironmentProviders,
+  useEnvironmentProviders,
   useEnvironments,
   usePrimaryEnvironmentId,
 } from "../state/environments";
@@ -622,6 +623,7 @@ function OpenCommandPaletteDialog(props: {
     AuthOrchestrationOperateScope,
   );
   const forkThread = useForkThread();
+  const providersByEnvironment = useEnvironmentProviders();
   const canShareActiveThreadWithGuest = useAtomValue(
     canShareWithGuestAtom(activeThread?.environmentId ?? ("" as EnvironmentId)),
   );
