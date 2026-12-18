@@ -4500,8 +4500,19 @@ function claudeTaskTypeFromSdkMessage(message: SDKMessage): string | null {
   return typeof taskType === "string" ? taskType : null;
 }
 
+// Live-update watchers (Artifact publish auto-arms one) are not activity: the CLI stops and re-arms
+// them on its own, so they get no item, roster entry, or wake.
+const CLAUDE_WATCHER_TASK_TYPE = "monitor_ws";
+
+function isClaudeWatcherTask(message: SDKMessage): boolean {
+  return claudeTaskTypeFromSdkMessage(message) === CLAUDE_WATCHER_TASK_TYPE;
+}
+
 function isClaudeNonSubagentTask(message: SDKMessage): boolean {
-  return isClaudeOpaqueBackgroundTaskType(claudeTaskTypeFromSdkMessage(message));
+  return (
+    isClaudeWatcherTask(message) ||
+    isClaudeOpaqueBackgroundTaskType(claudeTaskTypeFromSdkMessage(message))
+  );
 }
 
 // A `context: fork` skill's task_started names no tool call; its frames use this parent id instead.
@@ -12360,7 +12371,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                 return updated;
               });
             }
-            if (message.is_backgrounded === false) {
+            if (isClaudeWatcherTask(message) || message.is_backgrounded === false) {
               return false;
             }
             yield* upsertPendingBackgroundTask(input.nativeThreadId, {
@@ -18088,7 +18099,9 @@ export const createClaudeAdapter = Effect.fn("ClaudeAdapterDriver.create")(
     return yield* makeClaudeAdapter({
       instanceId,
       settings: { ...config, enabled, binaryPath },
-      environment: claudeEnvironment,
+      // Claude Code leaves its Artifact tools out of SDK sessions unless this is set, while a
+      // terminal session has them. An explicit value on the instance, including 0, still wins.
+      environment: { CLAUDE_CODE_ARTIFACT: "1", ...claudeEnvironment },
       attachmentsDir: serverConfig.attachmentsDir,
       fileSystem,
       path,
