@@ -20,6 +20,7 @@ import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as BackgroundPolicy from "../background/BackgroundPolicy.ts";
 import * as HostPowerMonitor from "../background/HostPowerMonitor.ts";
 import * as CheckpointStore from "../checkpointing/CheckpointStore.ts";
+import * as ClientSettingsRegistry from "../clientSettings/ClientSettingsRegistry.ts";
 import * as CloudManagedEndpointRuntime from "../cloud/ManagedEndpointRuntime.ts";
 import * as ServerConfig from "../config.ts";
 import * as DeviceService from "../device/DeviceService.ts";
@@ -31,6 +32,7 @@ import * as GitWorkflowService from "../git/GitWorkflowService.ts";
 import * as IssueService from "../issue/IssueService.ts";
 import * as IssueTrackerConnections from "../issue/IssueTrackerConnections.ts";
 import * as IssueTrackerRegistry from "../issue/IssueTrackerRegistry.ts";
+import * as Keybindings from "../keybindings.ts";
 import * as McpHttpServer from "../mcp/McpHttpServer.ts";
 import * as McpInvocationContext from "../mcp/McpInvocationContext.ts";
 import * as McpSessionRegistryTestkit from "../mcp/McpSessionRegistry.testkit.ts";
@@ -203,6 +205,8 @@ const layerIdentityAndStores = Layer.mergeAll(
   EnvironmentThemeService.layer,
   HomeWidgets.layer,
   HostResources.layer,
+  ClientSettingsRegistry.layer,
+  Keybindings.layer,
   ProjectStore.layer,
   ProjectionStoreV2.layer,
   PendingSettleScripts.layer,
