@@ -711,6 +711,27 @@ describe("Regressions: Steering & Stop Safety", () => {
     },
   );
 
+  it.effect("queues an agent's automatic send behind a live user question", () => {
+    const t1 = Thread.ref("auto-send-behind-question");
+    return story(
+      Story.runningTurn(t1, "ask user"),
+      Story.emit(Provider.userInputRequest(t1, { id: "q-live" })),
+
+      Story.when(
+        Thread.steer(t1, "agent follow-up", {
+          createdBy: "agent",
+          creationSource: "mcp",
+          deliveryIntent: "auto",
+        }),
+      ),
+      Story.runs(t1, ["running", "queued"]),
+
+      Story.emit(Provider.turnCompleted(t1)),
+      Story.turnStarts(t1, /agent follow-up/),
+      Story.runs(t1, ["completed", "running"]),
+    );
+  });
+
   it.effect(
     "[#32891] starts a restart_active as a fresh run when the target turn finishes before interrupt",
     () => {
