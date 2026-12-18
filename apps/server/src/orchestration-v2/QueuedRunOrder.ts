@@ -35,22 +35,17 @@ export function queuedRunsInDeliveryOrder(
 
   const queuedIds = new Set(queued.map((run) => run.userMessageId));
   const laneByMessageId = new Map<MessageId, (typeof LANES)[number]>();
+  // A steer waiting for steered shell commands goes first: it was meant for the running turn.
+  const steeredMessageIds = new Set<MessageId>();
   for (const message of projection.messages) {
-    if (queuedIds.has(message.id)) laneByMessageId.set(message.id, queueLane(message));
+    if (!queuedIds.has(message.id)) continue;
+    laneByMessageId.set(message.id, queueLane(message));
+    if (message.shellSteer === true) steeredMessageIds.add(message.id);
   }
   queued.sort(
     (left, right) =>
       (left.queuePosition ?? left.ordinal) - (right.queuePosition ?? right.ordinal) ||
       left.ordinal - right.ordinal,
-  );
-  // A steer waiting for steered shell commands goes first: it was meant for the running turn.
-  // Only a thread that ran one can hold such a steer.
-  const steeredMessageIds = new Set(
-    projection.thread.hasShellCommands === true
-      ? projection.messages
-          .filter((message) => message.shellSteer === true)
-          .map((message) => message.id)
-      : [],
   );
   const laneOf = (run: OrchestrationV2Run) => laneByMessageId.get(run.userMessageId) ?? "message";
   if (steeredMessageIds.size === 0 && queued.every((run) => laneOf(run) === "message")) {

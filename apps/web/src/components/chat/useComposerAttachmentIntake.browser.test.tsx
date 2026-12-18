@@ -302,6 +302,7 @@ it("keeps a file whose bytes differ from a held file with the same name, type an
         pendingUserInputs: [],
         supportsQuestionAttachments: false,
         isLiteralPendingAnswer: false,
+        isShellMode: false,
         projectSelectionRequired: false,
         questionAttachmentTarget: null,
         attachmentTargetKey: target,
