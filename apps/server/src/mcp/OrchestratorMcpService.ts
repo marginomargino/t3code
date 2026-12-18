@@ -9,6 +9,7 @@ import {
   MessageId,
   type ModelSelection,
   NodeId,
+  ORCHESTRATOR_MCP_HELD_QUEUE_NEXT,
   ORCHESTRATOR_MCP_RUNNING_TASK_NEXT,
   TurnItemId,
   type OrchestrationV2ForceStopThreadResult,
@@ -126,6 +127,7 @@ import {
   runOutcome,
 } from "../orchestration-v2/RestartBackgroundNote.ts";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
+import { queuedRunsInDeliveryOrder } from "../orchestration-v2/QueuedRunOrder.ts";
 import { placeholderThreadTitle } from "../orchestration-v2/placeholderThreadTitle.ts";
 import { firstLineTitle } from "./firstLineTitle.ts";
 import * as ThreadLaunchService from "../orchestration-v2/ThreadLaunchService.ts";
@@ -700,6 +702,10 @@ function hasPendingChildRuns(
       !(run.status === "queued" && run.queueHeld === true) &&
       (delegatedRun === undefined || run.ordinal > delegatedRun.ordinal),
   );
+}
+
+function heldQueuedRunCount(runs: ReadonlyArray<OrchestrationV2Run>): number {
+  return runs.filter((run) => run.status === "queued" && run.queueHeld === true).length;
 }
 
 function isTerminalTaskStatus(
@@ -1885,6 +1891,34 @@ const make = Effect.gen(function* () {
     return { parent, target, shell, runCount } as const;
   });
 
+  const queuedSendInfo = Effect.fn("OrchestratorMcpService.queuedSendInfo")(function* (
+    input: { readonly projectId: ProjectId; readonly threadId: ThreadId },
+    run: OrchestrationV2Run,
+  ) {
+    const { thread, runs } = yield* threadManagement.getProjectThreadRecords(input, ["runs"], {
+      runStatuses: ["queued", ...ThreadManagementService.ACTIVE_RUN_STATUSES],
+    });
+    const queued = runs.filter((candidate) => candidate.status === "queued");
+    const { messages } = yield* threadManagement.getProjectThreadRecords(input, ["messages"], {
+      messageIds: queued.map((candidate) => candidate.userMessageId),
+    });
+    // The whole projection slice, since delivery order may also read the thread.
+    const projection = { thread, runs: queued, messages };
+    const position = queuedRunsInDeliveryOrder(projection).findIndex(
+      (candidate) => candidate.id === run.id,
+    );
+    const activeStartedAt = runs
+      .filter(ThreadManagementService.isActiveRun)
+      .toSorted((left, right) => right.ordinal - left.ordinal)[0]?.startedAt;
+    return {
+      ...(position === -1 ? {} : { queuePosition: position + 1 }),
+      ...(activeStartedAt == null
+        ? {}
+        : { activeRunStartedAt: DateTime.formatIso(activeStartedAt) }),
+      ...(run.queueHeld === true ? { queueHeld: true as const } : {}),
+    };
+  }, Effect.mapError(threadManagementFailure));
+
   const loadProviders = providerRegistry.getProviders;
 
   /** The folder the composer's model picker scans for this thread. */
@@ -2339,6 +2373,7 @@ const make = Effect.gen(function* () {
         instanceId: task.providerInstanceId,
         model: task.model,
       };
+    const heldRuns = heldQueuedRunCount(childControls.runs);
     const result = {
       taskId: task.id,
       childThreadId: task.childThreadId,
@@ -2351,6 +2386,7 @@ const make = Effect.gen(function* () {
       status,
       workState,
       hasPendingChildRuns: hasPendingChildRuns(childControls, childRun),
+      ...(heldRuns > 0 ? { heldQueuedRunCount: heldRuns } : {}),
       providerInstanceId: modelSelection.instanceId,
       model: modelSelection.model,
       executedModel: runExecutedModel(childControls, executionRun),
@@ -2379,10 +2415,16 @@ const make = Effect.gen(function* () {
           : pendingTaskApproval(childControls, task.id, childRun),
       waitTimedOut,
     } satisfies OrchestratorMcpDelegateTaskResult;
-    const response: OrchestratorMcpDelegateTaskResult =
+    const runningNext =
       endsTaskWait(result) || task.completionDelivery?.state === "disposed"
-        ? result
-        : { ...result, next: ORCHESTRATOR_MCP_RUNNING_TASK_NEXT };
+        ? undefined
+        : ORCHESTRATOR_MCP_RUNNING_TASK_NEXT;
+    const next =
+      heldRuns === 0
+        ? runningNext
+        : [runningNext, ORCHESTRATOR_MCP_HELD_QUEUE_NEXT].filter(Boolean).join(" ");
+    const response: OrchestratorMcpDelegateTaskResult =
+      next === undefined ? result : { ...result, next };
     if (
       acknowledgeTerminal &&
       isTerminalTaskStatus(status) &&
@@ -4152,15 +4194,25 @@ const make = Effect.gen(function* () {
         input.afterPosition === undefined &&
         input.itemId === undefined &&
         (input.beforePosition === undefined || input.beforePosition >= timeline.totalItems);
-      const thread = threadDetail(
-        scope,
-        target,
-        runCount,
-        timeline.totalItems,
-        shell,
-        yield* Clock.currentTimeMillis,
-        firstPage,
-      );
+      // A long thread's read loads only recent and active runs; held ones can be older.
+      const queued = yield* threadManagement
+        .getProjectThreadRecords({ projectId: shell.projectId, threadId: shell.id }, ["runs"], {
+          runStatuses: ["queued"],
+        })
+        .pipe(Effect.mapError(threadManagementFailure));
+      const heldRuns = heldQueuedRunCount(queued.runs);
+      const thread = {
+        ...threadDetail(
+          scope,
+          target,
+          runCount,
+          timeline.totalItems,
+          shell,
+          yield* Clock.currentTimeMillis,
+          firstPage,
+        ),
+        ...(heldRuns > 0 ? { heldQueuedRunCount: heldRuns } : {}),
+      };
       const effectiveRunLimit = input.runLimit ?? (firstPage ? DEFAULT_THREAD_RUN_LIMIT : 0);
       const recentRuns =
         effectiveRunLimit === 0
@@ -4308,6 +4360,12 @@ const make = Effect.gen(function* () {
         status: result.run.status,
         delivery: result.delivery,
         ...(result.read === undefined ? {} : { read: result.read }),
+        ...(result.delivery === "queued"
+          ? yield* queuedSendInfo(
+              { projectId: target.thread.projectId, threadId: input.threadId },
+              result.run,
+            )
+          : {}),
       } satisfies OrchestratorMcpThreadSendResult;
     }),
     waitForThread: Effect.fn("OrchestratorMcpService.waitForThread")(function* (scope, input) {
