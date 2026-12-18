@@ -757,7 +757,7 @@ export function resolveThreadStatusPresentation(
       ? {
           label: gt({ context: "thread status" })`Waiting`,
           icon: "waiting" as const,
-          className: "text-muted-foreground",
+          className: "text-fuchsia-600 dark:text-fuchsia-300",
         }
       : input.status === "approval"
         ? {
