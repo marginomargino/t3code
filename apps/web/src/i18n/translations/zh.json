@@ -21846,7 +21846,25 @@
   "0385e3e3daecde0e": "将附加图片的长边缩放至最多 2000px。关闭后可在 10 MB 以内保留原始尺寸；部分提供商可能会在长对话中拒绝过大的图片。仅保存在此设备上。",
   "1665f300c7036112": "将图片附件缩放重置为默认设置",
   "299583213d216715": "缩放 压缩 2000px 原图 原始分辨率 照片 截图 上传 输入框",
-  "4817dcff4ca87b3a": ["此时应已用 ", ["elapsed"], "%"],
+  "67e4f470a455ad23": ["Filter by ", ["project"]],
+  "c3f232dde5df8094": "显示所有项目",
+  "8dac9095d5686cc0": ["Filter threads: ", ["projects"], " on ", ["environment"]],
+  "43ce76ce529e969b": ["Filter threads by project: ", ["projects"]],
+  "2ab9120108217066": ["Filter threads by environment: ", ["environment"]],
+  "f90f0350d232b28f": "Filter threads",
+  "ea16907f91bcccfb": "Search environments and projects",
+  "fa78bbd121a6c095": "Search environments and projects...",
+  "0e24662f4892118c": "No matching environments or projects.",
+  "addd76a85e2fd0fa": [
+    "No threads on ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " yet"
+  ],
+  "5d43b696c498ec9b": "显示所有环境",
+  "68ae30bc9d86403f": ["Filter by ", ["environment"]],
   "1570bad2a868e850": "The model could not search your threads.",
   "0b191013ae492a86": "AI thread search failed",
   "367fab878cfd0424": "No matching threads",

@@ -23513,7 +23513,25 @@
   "0385e3e3daecde0e": "Angehängte Bilder an der längsten Seite auf höchstens 2000px skalieren. Deaktivieren, um die Originalgröße bis 10 MB beizubehalten; manche Anbieter lehnen sehr große Bilder in langen Threads ab. Auf diesem Gerät gespeichert.",
   "1665f300c7036112": "Skalierung von Bildanhängen auf Standard zurücksetzen",
   "299583213d216715": "skalieren verkleinern 2000px original volle auflösung foto screenshot upload eingabefeld",
-  "4817dcff4ca87b3a": [["elapsed"], " % sollten jetzt verbraucht sein"],
+  "67e4f470a455ad23": ["Filter by ", ["project"]],
+  "c3f232dde5df8094": "Alle Projekte anzeigen",
+  "8dac9095d5686cc0": ["Filter threads: ", ["projects"], " on ", ["environment"]],
+  "43ce76ce529e969b": ["Filter threads by project: ", ["projects"]],
+  "2ab9120108217066": ["Filter threads by environment: ", ["environment"]],
+  "f90f0350d232b28f": "Filter threads",
+  "ea16907f91bcccfb": "Search environments and projects",
+  "fa78bbd121a6c095": "Search environments and projects...",
+  "0e24662f4892118c": "No matching environments or projects.",
+  "addd76a85e2fd0fa": [
+    "No threads on ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " yet"
+  ],
+  "5d43b696c498ec9b": "Alle Umgebungen anzeigen",
+  "68ae30bc9d86403f": ["Filter by ", ["environment"]],
   "1570bad2a868e850": "The model could not search your threads.",
   "0b191013ae492a86": "AI thread search failed",
   "367fab878cfd0424": "No matching threads",

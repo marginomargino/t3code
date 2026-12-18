@@ -22230,7 +22230,25 @@
   "0385e3e3daecde0e": "첨부된 이미지의 긴 변을 최대 2000px로 축소합니다. 끄면 최대 10 MB까지 원본 크기를 유지하지만, 긴 스레드에서는 일부 공급자가 큰 이미지를 거부할 수 있습니다. 이 기기에 저장됩니다.",
   "1665f300c7036112": "첨부 이미지 크기 조정을 기본값으로 재설정",
   "299583213d216715": "축소 크기 조정 2000px 원본 전체 해상도 사진 스크린샷 업로드 입력창",
-  "4817dcff4ca87b3a": ["지금까지 ", ["elapsed"], "% 사용"],
+  "67e4f470a455ad23": ["Filter by ", ["project"]],
+  "c3f232dde5df8094": "모든 프로젝트 표시",
+  "8dac9095d5686cc0": ["Filter threads: ", ["projects"], " on ", ["environment"]],
+  "43ce76ce529e969b": ["Filter threads by project: ", ["projects"]],
+  "2ab9120108217066": ["Filter threads by environment: ", ["environment"]],
+  "f90f0350d232b28f": "Filter threads",
+  "ea16907f91bcccfb": "Search environments and projects",
+  "fa78bbd121a6c095": "Search environments and projects...",
+  "0e24662f4892118c": "No matching environments or projects.",
+  "addd76a85e2fd0fa": [
+    "No threads on ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " yet"
+  ],
+  "5d43b696c498ec9b": "모든 환경 표시",
+  "68ae30bc9d86403f": ["Filter by ", ["environment"]],
   "1570bad2a868e850": "The model could not search your threads.",
   "0b191013ae492a86": "AI thread search failed",
   "367fab878cfd0424": "No matching threads",
