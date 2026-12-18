@@ -91,6 +91,7 @@ import { canMoveThreadWorkspaceAtom } from "../state/threadWorkspace";
 import { MissingWorkspaceWarning } from "./chat/ThreadWorkspaceDialog";
 import { ChatBannerLane } from "./chat/ChatBannerLane";
 import * as Option from "effect/Option";
+import { usePinnedMessageStore } from "../pinnedMessageStore";
 import * as Schema from "effect/Schema";
 import {
   AuthOrchestrationOperateScope,
@@ -372,6 +373,7 @@ import type { AssistantCitationRequest } from "./chat/AssistantCitationSource";
 import { useCitedHistory } from "./chat/citationProcedure";
 import type {
   MessagesTimelineHistoryControls,
+  PinnedMessageJump,
   TimelineTurnNavigation,
 } from "./chat/MessagesTimeline";
 import { ThreadTimeline } from "./chat/ThreadTimeline";
@@ -2029,6 +2031,16 @@ export default function ChatView(props: ChatViewProps) {
   );
   const displayedTimelineKey = activeThreadKey ?? routeThreadKey;
   const displayedThreadRef = parseScopedThreadKey(displayedTimelineKey);
+  const pinnedMessage = usePinnedMessageStore((store) => store.byThreadKey[displayedTimelineKey]);
+  const [pinnedMessageJump, setPinnedMessageJump] = useState<PinnedMessageJump | null>(null);
+  const jumpToPinnedMessage =
+    pinnedMessageJump?.threadKey === displayedTimelineKey &&
+    pinnedMessageJump.messageId === pinnedMessage?.messageId
+      ? pinnedMessageJump.jump
+      : undefined;
+  const unpinMessage = useStableCallback(() => {
+    if (displayedThreadRef) usePinnedMessageStore.getState().unpin(displayedThreadRef);
+  });
   const {
     worktreeSetup,
     isPreparingWorktree,
@@ -2201,7 +2213,8 @@ export default function ChatView(props: ChatViewProps) {
   )
     ? activeProviderStatus
     : null;
-  const hasTimelineTopBanner = Boolean(timelineThreadError) || visibleProviderStatus !== null;
+  const hasTimelineTopBanner =
+    Boolean(timelineThreadError) || visibleProviderStatus !== null || pinnedMessage !== undefined;
   const activeProjectCwd = activeProject?.workspaceRoot ?? null;
   const activeThreadWorktreePath = activeThread?.worktreePath ?? null;
   const activeWorkspaceRoot = activeThreadWorktreePath ?? activeProjectCwd ?? undefined;
@@ -4292,6 +4305,19 @@ export default function ChatView(props: ChatViewProps) {
               threadErrorBannerKey={threadErrorBannerKey}
               setThreadError={setThreadError}
               setThreadErrorBannerDismissTick={setThreadErrorBannerDismissTick}
+              pinnedMessageTopInset={isThreadFindActive ? THREAD_FIND_BAR_RESERVED_HEIGHT : 0}
+              pinnedMessage={
+                pinnedMessage && displayedThreadRef
+                  ? {
+                      snapshot: pinnedMessage,
+                      threadRef: displayedThreadRef,
+                      markdownCwd: gitCwd ?? undefined,
+                      skills: timelineSkills,
+                      onJump: jumpToPinnedMessage,
+                      onUnpin: unpinMessage,
+                    }
+                  : null
+              }
             />
             <div
               {...conversationArea}
@@ -4313,6 +4339,8 @@ export default function ChatView(props: ChatViewProps) {
                   detailLoading={threadDetailLoading}
                   citationRequest={citationRequest}
                   citationHistory={citationHistory}
+                  pinnedMessageId={pinnedMessage?.messageId ?? null}
+                  pinnedMessageJumpRef={setPinnedMessageJump}
                   onCiteAssistantText={citeAssistantTextStable}
                   getShortcutContext={getShortcutContextStable}
                   {...(sideChat.available && sideChatDisabledReason === null

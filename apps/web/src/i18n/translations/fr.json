@@ -23546,6 +23546,10 @@
   "0385e3e3daecde0e": "Redimensionne les images jointes à 2000px maximum sur le côté le plus long. Désactivez pour conserver les dimensions d’origine jusqu’à 10 Mo ; certains fournisseurs refusent les images trop grandes dans les longs fils. Enregistré sur cet appareil.",
   "1665f300c7036112": "Réinitialiser le redimensionnement des images jointes par défaut",
   "299583213d216715": "redimensionner réduire 2000px original pleine résolution photo capture envoi éditeur",
+  "c13eacff748c818e": "Désépingler le message",
+  "e7f022b49476cf3f": "Épingler le message",
+  "d50992f8bd7c9e97": "Message épinglé",
+  "561bc45095355cf1": "Aller au message",
   "2163e875545d0127": "Failed to restart agent session",
   "160ed71246ed9f1a": "Failed to refresh providers",
   "aa130182715b4eed": [

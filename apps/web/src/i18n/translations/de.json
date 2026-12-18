@@ -23514,6 +23514,10 @@
   "0385e3e3daecde0e": "Angehängte Bilder an der längsten Seite auf höchstens 2000px skalieren. Deaktivieren, um die Originalgröße bis 10 MB beizubehalten; manche Anbieter lehnen sehr große Bilder in langen Threads ab. Auf diesem Gerät gespeichert.",
   "1665f300c7036112": "Skalierung von Bildanhängen auf Standard zurücksetzen",
   "299583213d216715": "skalieren verkleinern 2000px original volle auflösung foto screenshot upload eingabefeld",
+  "c13eacff748c818e": "Nachricht lösen",
+  "e7f022b49476cf3f": "Nachricht anheften",
+  "d50992f8bd7c9e97": "Angeheftete Nachricht",
+  "561bc45095355cf1": "Zur Nachricht springen",
   "2163e875545d0127": "Failed to restart agent session",
   "160ed71246ed9f1a": "Failed to refresh providers",
   "aa130182715b4eed": [
