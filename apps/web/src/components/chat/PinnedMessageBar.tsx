@@ -1,4 +1,5 @@
-import type { ScopedThreadRef, ServerProviderSkill } from "@t3tools/contracts";
+import type { ProviderMentionSkill } from "@t3tools/client-runtime/providerSkills";
+import type { ScopedThreadRef } from "@t3tools/contracts";
 import { useGT } from "gt-react";
 import { ArrowDownToLineIcon, ChevronDownIcon, ChevronUpIcon, PinIcon, XIcon } from "lucide-react";
 import { useState } from "react";
@@ -14,7 +15,7 @@ export interface PinnedMessageBarProps {
   snapshot: PinnedMessageSnapshot;
   threadRef: ScopedThreadRef;
   markdownCwd: string | undefined;
-  skills: ReadonlyArray<ServerProviderSkill>;
+  skills: ReadonlyArray<ProviderMentionSkill>;
   onJump: (() => void) | undefined;
   onUnpin: () => void;
 }
