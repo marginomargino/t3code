@@ -1,10 +1,13 @@
 import { assert, it } from "@effect/vitest";
 import {
+  CheckpointId,
+  CheckpointScopeId,
   ContextTransferId,
   EnvironmentId,
   MessageId,
   type ModelSelection,
   type OrchestrationV2AppThread,
+  type OrchestrationV2Checkpoint,
   type OrchestrationV2Run,
   type OrchestrationV2ThreadProjection,
   ProjectId,
@@ -286,3 +289,46 @@ it.effect("marks only requested forks as side chats and inherits parent permissi
     assert.equal(fromDelegated.cause, "A subagent cannot start a side chat.");
   }),
 );
+
+it("starts a fork's worktree from the named or latest ready root snapshot of its run", () => {
+  const rootScope = CheckpointScopeId.make("scope:fork-root");
+  const subagentScope = CheckpointScopeId.make("scope:fork-subagent");
+  const checkpoint = (
+    id: string,
+    fields: Partial<Pick<OrchestrationV2Checkpoint, "runId" | "scopeId" | "status">> & {
+      readonly ordinal: number;
+    },
+  ) =>
+    ({
+      id: CheckpointId.make(id),
+      runId: fields.runId ?? sourceRunId,
+      scopeId: fields.scopeId ?? rootScope,
+      status: fields.status ?? "ready",
+      ordinalWithinScope: fields.ordinal,
+    }) as OrchestrationV2Checkpoint;
+  const projection = {
+    checkpointScopes: [
+      { id: rootScope, kind: "root_run" },
+      { id: subagentScope, kind: "subagent" },
+    ] as unknown as OrchestrationV2ThreadProjection["checkpointScopes"],
+    checkpoints: [
+      checkpoint("before-restart", { ordinal: 1 }),
+      checkpoint("after-restart", { ordinal: 2 }),
+      checkpoint("failed-capture", { ordinal: 3, status: "error" }),
+      checkpoint("subagent", { ordinal: 4, scopeId: subagentScope }),
+      checkpoint("other-run", { ordinal: 5, runId: RunId.make("run:fork-other") }),
+    ],
+  };
+  const snapshot = (checkpointId?: string) =>
+    ThreadForkService.forkPointSnapshot(
+      projection,
+      sourceRunId,
+      checkpointId === undefined ? undefined : CheckpointId.make(checkpointId),
+    )?.id;
+
+  assert.equal(snapshot(), "after-restart");
+  assert.equal(snapshot("before-restart"), "before-restart");
+  for (const refused of ["failed-capture", "subagent", "other-run"]) {
+    assert.isUndefined(snapshot(refused));
+  }
+});

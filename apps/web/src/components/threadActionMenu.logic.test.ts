@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import type { ContextMenuItem } from "@t3tools/contracts";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts";
 
 import {
   buildSidebarThreadMenuItems,
   buildThreadActionMenuItems,
+  providerForksWhileRunning,
   type ThreadActionMenuState,
 } from "./threadActionMenu.logic";
 
@@ -21,6 +23,8 @@ const baseState: ThreadActionMenuState = {
   isRegeneratingTitle: false,
   isRunning: false,
   hasCompletedRun: true,
+  hasRun: true,
+  forksWhileRunning: false,
   supports: {
     settlement: true,
     autoSettleOptOut: true,
@@ -52,6 +56,7 @@ describe("buildThreadActionMenuItems", () => {
             "unsettle",
             "unsnooze",
             "rename",
+            "fork",
             "regenerate-title",
             "auto-settle",
             "archive",
@@ -62,6 +67,7 @@ describe("buildThreadActionMenuItems", () => {
             "settle",
             "snooze",
             "rename",
+            "fork",
             "regenerate-title",
             "auto-settle",
             "archive",
@@ -85,6 +91,42 @@ describe("buildThreadActionMenuItems", () => {
     expect(items.find((item) => item.id === "archive")?.disabled).toBe(true);
     expect(items.find((item) => item.id === "turn-into-project")?.disabled).toBe(true);
     expect(items.find((item) => item.id === "continue-elsewhere")?.disabled).toBe(true);
+  });
+  it.each([
+    { hasRun: true, isRunning: false, forksWhileRunning: false, disabled: false },
+    { hasRun: false, isRunning: false, forksWhileRunning: false, disabled: true },
+    { hasRun: true, isRunning: true, forksWhileRunning: false, disabled: true },
+    { hasRun: false, isRunning: true, forksWhileRunning: false, disabled: true },
+    { hasRun: true, isRunning: true, forksWhileRunning: true, disabled: false },
+    { hasRun: false, isRunning: true, forksWhileRunning: true, disabled: true },
+  ])(
+    "fork is disabled=$disabled when has run=$hasRun, running=$isRunning, forks while running=$forksWhileRunning",
+    ({ hasRun, isRunning, forksWhileRunning, disabled }) => {
+      const forkItem = buildThreadActionMenuItems({
+        ...baseState,
+        hasRun,
+        isRunning,
+        forksWhileRunning,
+      }).find((item) => item.id === "fork");
+      expect(forkItem?.disabled).toBe(disabled);
+    },
+  );
+
+  it.each([
+    { instanceId: "claude-work", expected: true },
+    { instanceId: "codex", expected: false },
+    { instanceId: "unknown", expected: false },
+  ])("only Claude instances fork while running ($instanceId)", ({ instanceId, expected }) => {
+    const providers = [
+      {
+        instanceId: ProviderInstanceId.make("claude-work"),
+        driver: ProviderDriverKind.make("claudeAgent"),
+      },
+      { instanceId: ProviderInstanceId.make("codex"), driver: ProviderDriverKind.make("codex") },
+    ];
+    expect(providerForksWhileRunning(providers, ProviderInstanceId.make(instanceId))).toBe(
+      expected,
+    );
   });
 });
 

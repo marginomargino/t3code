@@ -331,6 +331,7 @@ export type OrchestrationV2ProviderTurnTokenUsage =
 export const OrchestrationV2ContextTransfer = Schema.Struct({
   id: ContextTransferId,
   type: OrchestrationV2ContextTransferType,
+  finalReplyOnly: Schema.optional(Schema.Literal(true)),
   sourceThreadId: ThreadId,
   targetThreadId: ThreadId,
   sourcePoint: OrchestrationV2ContextSourcePoint,
@@ -2390,6 +2391,12 @@ function turnItemSchema<T extends Schema.DateTimeUtc | Schema.DateTimeUtcFromStr
     }),
     Schema.Struct({
       ...base,
+      type: Schema.Literal("merge_back"),
+      sourceThreadId: ThreadId,
+      sourceThreadTitle: Schema.String,
+    }),
+    Schema.Struct({
+      ...base,
       type: Schema.Literal("thread_created"),
       targetThreadId: ThreadId,
       targetRunId: Schema.NullOr(RunId),
@@ -3533,6 +3540,29 @@ export const OrchestrationV2DomainEventJson = Schema.Union([
 ]);
 export type OrchestrationV2DomainEventJson = typeof OrchestrationV2DomainEventJson.Type;
 
+/**
+ * A new thread's first message, committed with the thread so no client sees it idle before its
+ * run exists. The run waits for `workspaceStrategy` when given one.
+ */
+export const OrchestrationV2ThreadInitialMessage = Schema.Struct({
+  messageId: MessageId,
+  text: Schema.String,
+  attachments: Schema.Array(ChatAttachment),
+  context: Schema.optional(OrchestrationMessageContext),
+  titleSeed: Schema.optional(TrimmedNonEmptyString),
+  scheduledTaskId: Schema.optional(ScheduledTaskId),
+  senderThreadId: Schema.optional(ThreadId),
+  linkedSender: Schema.optional(OrchestrationV2LinkedSender),
+  outputSchema: Schema.optional(Schema.Record(Schema.String, Schema.Json)),
+  workspaceStrategy: Schema.optional(OrchestrationV2ThreadLaunchWorkspaceStrategy),
+});
+export type OrchestrationV2ThreadInitialMessage = typeof OrchestrationV2ThreadInitialMessage.Type;
+
+/** A fork's new worktree always starts from the snapshot at its fork point. */
+const ForkWorktreeStrategy = WorktreeLaunchStrategy.mapFields(
+  ({ baseRef: _baseRef, startFromOrigin: _startFromOrigin, ...fields }) => fields,
+);
+
 export const OrchestrationV2Command = Schema.Union([
   Schema.Struct({
     type: Schema.Literal("thread.stop"),
@@ -3581,20 +3611,7 @@ export const OrchestrationV2Command = Schema.Union([
      * Only the server sets this. The thread and its first run commit together, so no client sees
      * the thread idle before its run exists. The run waits for `workspaceStrategy` when given one.
      */
-    initialMessage: Schema.optional(
-      Schema.Struct({
-        messageId: MessageId,
-        text: Schema.String,
-        attachments: Schema.Array(ChatAttachment),
-        context: Schema.optional(OrchestrationMessageContext),
-        titleSeed: Schema.optional(TrimmedNonEmptyString),
-        scheduledTaskId: Schema.optional(ScheduledTaskId),
-        senderThreadId: Schema.optional(ThreadId),
-        linkedSender: Schema.optional(OrchestrationV2LinkedSender),
-        outputSchema: Schema.optional(Schema.Record(Schema.String, Schema.Json)),
-        workspaceStrategy: Schema.optional(OrchestrationV2ThreadLaunchWorkspaceStrategy),
-      }),
-    ),
+    initialMessage: Schema.optional(OrchestrationV2ThreadInitialMessage),
   }),
   Schema.Struct({
     type: Schema.Literal("thread.archive"),
@@ -4040,6 +4057,15 @@ export const OrchestrationV2Command = Schema.Union([
     sourcePoint: OrchestrationV2ThreadForkSourcePoint,
     title: Schema.optional(TrimmedNonEmptyString),
     sideChat: Schema.optional(Schema.Boolean),
+    /** Overrides the model the fork inherits. */
+    modelSelection: Schema.optional(ModelSelection),
+    /** The fork's first task, committed with it. A worktree strategy starts it in a new worktree. */
+    initialMessage: Schema.optional(
+      OrchestrationV2ThreadInitialMessage.mapFields((fields) => ({
+        ...fields,
+        workspaceStrategy: Schema.optional(ForkWorktreeStrategy),
+      })),
+    ),
     createdAt: Schema.optional(Schema.DateTimeUtc),
   }),
   Schema.Struct({
@@ -4049,6 +4075,7 @@ export const OrchestrationV2Command = Schema.Union([
     sourceThreadId: ThreadId,
     targetThreadId: ThreadId,
     sourcePoint: OrchestrationV2ThreadForkSourcePoint,
+    finalReplyOnly: Schema.optional(Schema.Literal(true)),
     createdAt: Schema.optional(Schema.DateTimeUtc),
   }),
   Schema.Struct({
@@ -4446,6 +4473,7 @@ export const ORCHESTRATION_V2_WS_METHODS = {
   getNativeChildWork: "orchestration.getNativeChildWork",
   stopWorkflow: "orchestration.stopWorkflow",
   forceStopThread: "orchestration.forceStopThread",
+  finalizeFork: "orchestration.finalizeFork",
   getTurnItem: "orchestration.getTurnItem",
   launchThread: "orchestration.launchThread",
   subscribeShell: "orchestration.subscribeShell",
@@ -5045,6 +5073,32 @@ export class OrchestrationV2ForceStopThreadError extends Schema.TaggedError<Orch
   }
 }
 
+export const OrchestrationV2FinalizeForkInput = Schema.Struct({
+  threadId: ThreadId,
+});
+export type OrchestrationV2FinalizeForkInput = typeof OrchestrationV2FinalizeForkInput.Type;
+
+export const OrchestrationV2FinalizeForkResult = Schema.Struct({
+  parentThreadId: ThreadId,
+  recapRunId: RunId,
+});
+export type OrchestrationV2FinalizeForkResult = typeof OrchestrationV2FinalizeForkResult.Type;
+
+export class OrchestrationV2FinalizeForkError extends Schema.TaggedError<OrchestrationV2FinalizeForkError>()(
+  "OrchestrationV2FinalizeForkError",
+  {
+    threadId: ThreadId,
+    reason: Schema.Literals(["not_a_fork", "failed"]),
+    cause: Schema.optional(Schema.Defect()),
+  },
+) {
+  override get message(): string {
+    return this.reason === "not_a_fork"
+      ? "Only a fork can be finalized."
+      : "Failed to finalize the fork.";
+  }
+}
+
 export const OrchestrationV2GetWorkflowScriptInput = Schema.Struct({
   threadId: ThreadId,
   scriptPath: TrimmedNonEmptyString,
@@ -5306,6 +5360,10 @@ export const OrchestrationV2RpcSchemas = {
   forceStopThread: {
     input: OrchestrationV2ForceStopThreadInput,
     output: OrchestrationV2ForceStopThreadResult,
+  },
+  finalizeFork: {
+    input: OrchestrationV2FinalizeForkInput,
+    output: OrchestrationV2FinalizeForkResult,
   },
   getWorkflowScript: {
     input: OrchestrationV2GetWorkflowScriptInput,

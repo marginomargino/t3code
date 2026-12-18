@@ -2,6 +2,9 @@ import { graphemeSegmenter } from "../../../utils/graphemePrefix.ts";
 
 import {
   type CommandId,
+  MessageId,
+  type ModelSelection,
+  type OrchestrationV2ThreadShell,
   type ProviderUserInputAnswers,
   type RuntimeRequestId,
   ThreadId,
@@ -29,6 +32,7 @@ import {
 import { providerOptionDescriptors, refuseAgentModePick } from "../../delegatedTaskModes.ts";
 import { firstLineTitle } from "../../firstLineTitle.ts";
 import * as ProviderRegistry from "../../../provider/ProviderRegistry.ts";
+import * as ThreadLaunchService from "../../../orchestration-v2/ThreadLaunchService.ts";
 import type * as ThreadManagement from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as ThreadFindByDescription from "../../../orchestration-v2/ThreadFindByDescription.ts";
 import * as ThreadMessageIntake from "../../../orchestration-v2/ThreadMessageIntake.ts";
@@ -177,6 +181,29 @@ const required = <A>(value: A | undefined, name: string) =>
         }),
       )
     : Effect.succeed(value);
+/** A model pick may not raise the caller's own modes through provider options. */
+const refuseModelPick = Effect.fn("mcp.refuseModelPick")(function* (
+  modelSelection: ModelSelection,
+  held: ModelSelection,
+) {
+  const providers = yield* (yield* ProviderRegistry.ProviderRegistry).getProviders;
+  yield* refuseAgentModePick({
+    callerRuntimeMode: (yield* readCaller()).limits.runtimeMode,
+    picked: modelSelection.options,
+    descriptors: providerOptionDescriptors(
+      providers.find((provider) => provider.instanceId === modelSelection.instanceId),
+    ),
+    held: held.instanceId === modelSelection.instanceId ? held.options : undefined,
+  });
+});
+
+// One level only: a fork an agent made may not spawn forks of its own.
+const isAgentFork = (thread: Pick<OrchestrationV2ThreadShell, "lineage" | "createdBy">) =>
+  thread.lineage.relationshipToParent === "fork" && thread.createdBy === "agent";
+
+const invalidRequest = (message: string) =>
+  new OrchestratorMcpFailure({ code: "invalid_request", message });
+
 const writesThread = <P extends { readonly threadId?: ThreadId | undefined }, A, E, R>(
   handle: (params: P) => Effect.Effect<A, E, R>,
 ) => McpToolAccess.writesThreads((params: P) => [params.threadId], handle);
@@ -287,7 +314,7 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
       (input) =>
         Effect.gen(function* () {
           const sourcePoint = input.sourcePoint ?? { type: "latest_stable" as const };
-          const { threads, projection } = yield* readThread(input.threadId);
+          const { threads, projection, caller, scope } = yield* readThread(input.threadId);
           const commandId = yield* newCommandId();
           if (input.action === "merge_back") {
             const targetThreadId = yield* required(input.targetThreadId, "targetThreadId");
@@ -305,21 +332,100 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
               .pipe(Effect.mapError(dispatchFailure));
             return { sequence: result.sequence, targetThreadId };
           }
+          if ((caller !== undefined && isAgentFork(caller)) || isAgentFork(projection.thread)) {
+            return yield* invalidRequest(
+              "An agent-created fork cannot be forked again. Fork the original thread, or use t3_thread_launch.",
+            );
+          }
+          // A blank message is no message: clients that fill every optional field send "".
+          const message = input.message?.trim() ? input.message : undefined;
+          if (input.worktree !== undefined && message === undefined) {
+            return yield* invalidRequest(
+              "`worktree` needs `message`: the new worktree is prepared for the fork's first task.",
+            );
+          }
+          const threadLaunch = yield* ThreadLaunchService.ThreadLaunchService;
+          if (
+            input.worktree !== undefined &&
+            !(yield* threadLaunch.isSingleRepositoryProject(projection.thread.projectId))
+          ) {
+            return yield* invalidRequest(
+              "A fork can start a new worktree only in a single-repository project. Fork without `worktree`.",
+            );
+          }
+          if (input.modelSelection !== undefined) {
+            yield* refuseModelPick(input.modelSelection, projection.thread.modelSelection);
+          }
           const targetThreadId = ThreadId.make(`${commandId}:fork`);
           const title = firstLineTitle(input.title);
-          const result = yield* threads
-            .dispatch({
-              type: "thread.fork",
-              commandId,
-              sourceThreadId: projection.thread.id,
+          // The command commits the fork's preparing run, which only this call prepares, so a
+          // caller that goes away must not stop it in between.
+          const result = yield* Effect.uninterruptible(
+            Effect.gen(function* () {
+              const dispatched = yield* threads
+                .dispatch({
+                  type: "thread.fork",
+                  commandId,
+                  sourceThreadId: projection.thread.id,
+                  targetThreadId,
+                  sourcePoint,
+                  ...(title === undefined ? {} : { title }),
+                  ...(input.modelSelection === undefined
+                    ? {}
+                    : { modelSelection: input.modelSelection }),
+                  ...(message === undefined
+                    ? {}
+                    : {
+                        initialMessage: {
+                          messageId: MessageId.make(commandId),
+                          ...(caller === undefined ? {} : { senderThreadId: caller.id }),
+                          ...(caller === undefined && scope.client?.senderThread !== undefined
+                            ? { linkedSender: scope.client.senderThread }
+                            : {}),
+                          text: message,
+                          attachments: [],
+                          ...(input.worktree === undefined
+                            ? {}
+                            : {
+                                workspaceStrategy: {
+                                  type: "worktree" as const,
+                                  ...(input.worktree.branch === undefined
+                                    ? {}
+                                    : { branch: input.worktree.branch }),
+                                },
+                              }),
+                        },
+                      }),
+                  createdBy: "agent",
+                  creationSource: "mcp",
+                })
+                .pipe(Effect.mapError(dispatchFailure));
+              const runEvent = dispatched.storedEvents.find(
+                (stored) =>
+                  stored.event.type === "run.created" && stored.event.threadId === targetThreadId,
+              );
+              if (
+                runEvent?.event.type === "run.created" &&
+                runEvent.event.payload.workspacePreparation !== undefined
+              ) {
+                yield* threadLaunch.prepareRun({
+                  commandId,
+                  threadId: targetThreadId,
+                  runId: runEvent.event.payload.id,
+                });
+              }
+              return dispatched;
+            }),
+          );
+          return {
+            sequence: result.sequence,
+            targetThreadId,
+            link: McpInvocationContext.threadLinkFor(
+              scope,
               targetThreadId,
-              sourcePoint,
-              ...(title === undefined ? {} : { title }),
-              createdBy: "agent",
-              creationSource: "mcp",
-            })
-            .pipe(Effect.mapError(dispatchFailure));
-          return { sequence: result.sequence, targetThreadId };
+              title ?? `${projection.thread.title} fork`,
+            ),
+          };
         }),
     ),
   ),
@@ -345,18 +451,7 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
           threads,
           projection: { thread },
         } = yield* readThread(input.threadId);
-        const providers = yield* (yield* ProviderRegistry.ProviderRegistry).getProviders;
-        yield* refuseAgentModePick({
-          callerRuntimeMode: (yield* readCaller()).limits.runtimeMode,
-          picked: modelSelection.options,
-          descriptors: providerOptionDescriptors(
-            providers.find((provider) => provider.instanceId === modelSelection.instanceId),
-          ),
-          held:
-            thread.modelSelection.instanceId === modelSelection.instanceId
-              ? thread.modelSelection.options
-              : undefined,
-        });
+        yield* refuseModelPick(modelSelection, thread.modelSelection);
         const type = modelSelectionCommandType(thread.providerInstanceId, modelSelection);
         const result = yield* threads
           .dispatch({ type, threadId: thread.id, commandId: yield* newCommandId(), modelSelection })

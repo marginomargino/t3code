@@ -1,6 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Provider, Story, Thread } from "../testkit/story/Story.ts";
-import { ProviderInstanceId } from "@t3tools/contracts";
+import { type OrchestrationV2Checkpoint, ProviderInstanceId } from "@t3tools/contracts";
+import * as Effect from "effect/Effect";
 
 describe("Spec: Thread Fork, Side Chats & Merge Back", () => {
   const story = Story.make({ name: "thread-fork", threadGroupsEnabled: true });
@@ -85,6 +86,164 @@ describe("Spec: Thread Fork, Side Chats & Merge Back", () => {
         const watched = (p.thread.pullRequests ?? []).filter((link) => link.watch !== undefined);
         assert.deepEqual(watched, []);
       }),
+    );
+  });
+
+  it.effect("starts a fork's first task in a new worktree from the fork point's snapshot", () => {
+    const parent = Thread.ref("worktree-fork-parent");
+    const child = Thread.ref("worktree-fork-child");
+    const sideChat = Thread.ref("worktree-fork-side-chat");
+    const model = { instanceId: ProviderInstanceId.make("codex"), model: "fork-model" };
+    let snapshotRef: string | undefined;
+    return story(
+      Story.runningTurn(parent, "explore"),
+      Story.emit(Provider.turnCompleted(parent)),
+      Story.projection(parent, (p) => {
+        const run = p.runs.at(-1);
+        snapshotRef = p.checkpoints.find(
+          (checkpoint) => checkpoint.runId === run?.id && checkpoint.status === "ready",
+        )?.ref;
+        assert.match(
+          snapshotRef ?? "",
+          /^refs\/t3\/orchestration-v2\/checkpoints\/.+\/ordinal\/\d+$/,
+        );
+      }),
+      Story.when(
+        Thread.fork(parent, child, {
+          modelSelection: model,
+          message: { text: "try the other approach", worktree: true },
+        }),
+      ),
+      Story.projection(child, (p) => {
+        assert.isNull(p.thread.worktreePath);
+        assert.isNull(p.thread.branch);
+        assert.deepEqual(p.thread.modelSelection, model);
+        assert.equal(p.thread.providerInstanceId, model.instanceId);
+        assert.equal(p.runs.length, 1);
+        assert.equal(p.runs[0]?.status, "preparing");
+        assert.deepEqual(p.runs[0]?.workspacePreparation, {
+          type: "worktree",
+          baseRef: snapshotRef!,
+          startFromOrigin: false,
+        });
+      }),
+      // Once its worktree is ready, the fork's turn starts from the source's native thread.
+      Story.when(Thread.settlePrepared(child, "release")),
+      Story.call(Provider.forkThread, { threadId: child }),
+      Story.succeed(Provider.forkThread),
+      Story.turnStarts(child, "try the other approach"),
+      Story.emit(Provider.turnCompleted(child)),
+      Story.runs(child, ["completed"]),
+      Story.when(
+        Thread.fork(parent, sideChat, {
+          sideChat: true,
+          message: { text: "side question", worktree: true },
+        }),
+      ),
+      Story.rejected("OrchestratorDispatchError", /side chat shares its parent's checkout/),
+    );
+  });
+
+  it.effect("starts a fork's first task at once when it needs no new worktree", () => {
+    const parent = Thread.ref("task-fork-parent");
+    const child = Thread.ref("task-fork-child");
+    return story(
+      Story.runningTurn(parent, "explore"),
+      Story.emit(Provider.turnCompleted(parent)),
+      Story.when(Thread.fork(parent, child, { message: { text: "continue here" } })),
+      Story.call(Provider.forkThread, { threadId: child }),
+      Story.succeed(Provider.forkThread),
+      Story.turnStarts(child, "continue here"),
+      Story.emit(Provider.turnCompleted(child)),
+      Story.runs(child, ["completed"]),
+    );
+  });
+
+  it.effect("keeps a native fork's history when its failed worktree is retried", () => {
+    const parent = Thread.ref("failed-prep-native-parent");
+    const child = Thread.ref("failed-prep-native-child");
+    return story(
+      Story.runningTurn(parent, "explore"),
+      Story.emit(Provider.turnCompleted(parent)),
+      Story.when(
+        Thread.fork(parent, child, { message: { text: "parallel work", worktree: true } }),
+      ),
+      Story.when(Thread.settlePrepared(child, "fail")),
+      // A message waits for the worktree instead of starting without the fork's history.
+      Story.when(Thread.send(child, "try again here")),
+      Story.runs(child, ["failed", "queued:held"]),
+      Story.when(Thread.settlePrepared(child, "retry")),
+      Story.when(Thread.settlePrepared(child, "release")),
+      Story.call(Provider.forkThread, { threadId: child }),
+      Story.succeed(Provider.forkThread),
+      Story.turnStarts(child, "parallel work"),
+      Story.emit(Provider.turnCompleted(child)),
+      Story.turnStarts(child, "try again here"),
+    );
+  });
+
+  it.effect("keeps a portable fork's history when its failed worktree is retried", () => {
+    const portableStory = Story.make({
+      name: "failed-prep-portable-fork",
+      providers: {
+        codex: {
+          driver: "codex",
+          capabilities: { threads: { canForkThread: false, canForkFromTurn: false } },
+        },
+      },
+    });
+    const parent = Thread.ref("failed-prep-portable-parent");
+    const child = Thread.ref("failed-prep-portable-child");
+    return portableStory(
+      Story.runningTurn(parent, "base context"),
+      Story.emit(Provider.assistantMessage(parent, "PARENT_DISCOVERY_77")),
+      Story.emit(Provider.turnCompleted(parent)),
+      Story.when(
+        Thread.fork(parent, child, { message: { text: "parallel work", worktree: true } }),
+      ),
+      Story.when(Thread.settlePrepared(child, "fail")),
+      Story.when(Thread.send(child, "try again here")),
+      Story.runs(child, ["failed", "queued:held"]),
+      Story.when(Thread.settlePrepared(child, "retry")),
+      Story.when(Thread.settlePrepared(child, "release")),
+      Story.turnStarts(child, /PARENT_DISCOVERY_77[\s\S]*parallel work/),
+    );
+  });
+
+  it.effect("refuses a worktree fork when the fork point has no ready snapshot", () => {
+    const failedCaptureStory = Story.make({
+      name: "fork-without-snapshot",
+      // Every snapshot reads as a failed capture.
+      wrapProjectionStore: (store) => ({
+        ...store,
+        getThreadRecords: (threadId, fields, filter) =>
+          store.getThreadRecords(threadId, fields, filter).pipe(
+            Effect.map((records) => {
+              const { checkpoints } = records as {
+                readonly checkpoints?: ReadonlyArray<OrchestrationV2Checkpoint>;
+              };
+              return checkpoints === undefined
+                ? records
+                : ({
+                    ...records,
+                    checkpoints: checkpoints.map((checkpoint) => ({
+                      ...checkpoint,
+                      status: "error" as const,
+                    })),
+                  } as typeof records);
+            }),
+          ),
+      }),
+    });
+    const parent = Thread.ref("snapshotless-fork-parent");
+    const child = Thread.ref("snapshotless-fork-child");
+    return failedCaptureStory(
+      Story.runningTurn(parent, "explore"),
+      Story.emit(Provider.turnCompleted(parent)),
+      Story.when(
+        Thread.fork(parent, child, { message: { text: "parallel work", worktree: true } }),
+      ),
+      Story.rejected("OrchestratorDispatchError", /no ready file snapshot/),
     );
   });
 
@@ -212,6 +371,67 @@ describe("Spec: Thread Fork, Side Chats & Merge Back", () => {
       );
     },
   );
+
+  it.effect("only carries the final reply when merging sibling forks by final reply", () => {
+    const parent = Thread.ref("reply-merge-parent");
+    const fork = Thread.ref("reply-merge-fork");
+    const sibling = Thread.ref("reply-merge-sibling");
+    return story(
+      Story.runningTurn(parent, "start feature"),
+      Story.emit(Provider.turnCompleted(parent)),
+      Story.when(Thread.fork(parent, fork, { title: "Spike A" })),
+      Story.when(Thread.fork(parent, sibling, { title: "Spike B" })),
+      ...(
+        [
+          [fork, "prototype optimization", "FORK_BENCHMARK_2X_FASTER"],
+          [sibling, "second prototype", "SIBLING_RESULT"],
+        ] as const
+      ).flatMap(([child, prompt, reply]) => [
+        Story.when(Thread.send(child, prompt)),
+        Story.call(Provider.forkThread, { threadId: child }),
+        Story.succeed(Provider.forkThread),
+        ...Story.turnStarts(child, prompt),
+        Story.emit(Provider.assistantMessage(child, reply)),
+        Story.emit(Provider.turnCompleted(child)),
+        Story.when(Thread.mergeBack(child, parent, { finalReplyOnly: true })),
+        Story.when(Thread.send(parent, "apply merged findings")),
+        ...Story.turnStarts(parent, new RegExp(reply + "[\\s\\S]*apply merged findings")),
+        Story.emit(Provider.turnCompleted(parent)),
+      ]),
+      Story.projection(parent, (p) => {
+        const merges = p.contextTransfers.filter((transfer) => transfer.type === "merge_back");
+        assert.deepEqual(
+          merges.map((transfer) => [transfer.sourceThreadId, transfer.status]),
+          [
+            [fork, "consumed"],
+            [sibling, "consumed"],
+          ],
+        );
+        assert.deepEqual(
+          p.turnItems.flatMap((item) => (item.type === "merge_back" ? [item.sourceThreadId] : [])),
+          [fork, sibling],
+        );
+        const handoffs = merges.map((transfer) =>
+          p.contextHandoffs.find((handoff) => handoff.transferId === transfer.id),
+        );
+        assert.deepEqual(
+          handoffs.map((handoff) =>
+            handoff?.history?.messages.map((message) => [message.role, message.text]),
+          ),
+          [[["assistant", "FORK_BENCHMARK_2X_FASTER"]], [["assistant", "SIBLING_RESULT"]]],
+        );
+        for (const [handoff, source, prompt] of [
+          [handoffs[0], fork, "prototype optimization"],
+          [handoffs[1], sibling, "second prototype"],
+        ] as const) {
+          assert.isDefined(handoff);
+          assert.include(handoff.summaryText, source);
+          assert.include(handoff.summaryText, "t3_thread_read");
+          assert.notInclude(handoff.summaryText, prompt);
+        }
+      }),
+    );
+  });
 
   it.effect(
     "keeps a fork's inherited history visible after the source rolls back, and excludes turns rewound before the fork",
