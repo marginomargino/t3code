@@ -430,6 +430,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
           undefined,
           false,
           "arm64",
+          [],
           identity,
         ).pipe(Effect.map((config) => config.mac as Record<string, unknown>));
       const local = yield* build(false, "T3 Local Signing");
