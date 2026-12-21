@@ -8,14 +8,14 @@ import {
 import type { ClaudeSessionCandidate, EnvironmentId } from "@t3tools/contracts";
 import type * as Cause from "effect/Cause";
 import { Atom } from "effect/reactivity";
-import { T, useGT } from "gt-react";
+import { formatRelativeTimeLabel } from "@t3tools/client-runtime/relative-time";
+import { T, useGT, useMessages } from "gt-react";
 import { useRef, useState } from "react";
 
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { claudeSessionImport, claudeSessionSearch } from "../state/agentSessions";
 import { useAtomCommand } from "../state/use-atom-command";
 import { buildThreadRouteParams } from "../threadRoutes";
-import { formatRelativeTimeLabel } from "../timestampFormat";
 import { Button } from "./ui/button";
 import {
   Dialog,
@@ -55,6 +55,7 @@ function failureMessage(result: { readonly cause: Cause.Cause<unknown> }, fallba
 function ImportClaudeSessionDialog({ environmentId }: { environmentId: EnvironmentId }) {
   const navigate = useNavigate();
   const gt = useGT();
+  const messages = useMessages();
   const search = useAtomCommand(claudeSessionSearch, { reportFailure: false });
   const importSession = useAtomCommand(claudeSessionImport, { reportFailure: false });
   const inputRef = useRef<HTMLInputElement>(null);
@@ -155,7 +156,7 @@ function ImportClaudeSessionDialog({ environmentId }: { environmentId: Environme
                     <p className="truncate font-medium text-sm">{session.title}</p>
                     <p className="truncate text-muted-foreground text-xs">
                       {session.cwd} ·{" "}
-                      {formatRelativeTimeLabel(session.updatedAt, results.searchedAtMs)}
+                      {formatRelativeTimeLabel(session.updatedAt, messages, results.searchedAtMs)}
                     </p>
                     {session.projectId === null ? (
                       <p className="text-muted-foreground text-xs">
