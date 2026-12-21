@@ -1,6 +1,6 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentId, ScopedThreadRef } from "@t3tools/contracts";
-import { getMessages, msg, part, plural, T, useGT, Var } from "gt-react";
+import { getMessages, msg, part, plural, T, useGT, useMessages, Var } from "gt-react";
 import { XIcon } from "lucide-react";
 
 import {
@@ -13,7 +13,7 @@ import {
 import { useThreadActions } from "../hooks/useThreadActions";
 import { orchestrationEnvironment } from "../state/orchestration";
 import { useAtomCommand } from "../state/use-atom-command";
-import { formatRelativeTimeLabel } from "../timestampFormat";
+import { formatRelativeTimeLabel } from "@t3tools/client-runtime/relative-time";
 import { Button } from "./ui/button";
 import {
   Dialog,
@@ -134,6 +134,7 @@ export function AiThreadFindResults(props: {
   const environmentId = useAiThreadFindStore((state) => state.environmentId);
   const { unarchiveThread } = useThreadActions();
   const gt = useGT();
+  const messages = useMessages();
   return (
     <Dialog open={open} onOpenChange={setAiThreadFindResultsOpen}>
       <DialogPopup>
@@ -170,7 +171,7 @@ export function AiThreadFindResults(props: {
                     {match.archived ? gt`${{ title: match.title }} (archived)` : match.title}
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    {match.projectTitle} · {formatRelativeTimeLabel(match.updatedAt)}
+                    {match.projectTitle} · {formatRelativeTimeLabel(match.updatedAt, messages)}
                   </span>
                   <span className="text-sm">{match.recap}</span>
                   <span className="text-xs text-muted-foreground">{match.reason}</span>
