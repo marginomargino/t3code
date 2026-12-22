@@ -195,7 +195,7 @@ const make = Effect.gen(function* () {
       },
       attachments: [],
       modelSelection: failed.modelSelection,
-      dispatchMode: { type: "start_immediately" },
+      dispatchMode: { type: "queue_after_active" },
       createdBy: "agent",
       creationSource: "server",
     });
