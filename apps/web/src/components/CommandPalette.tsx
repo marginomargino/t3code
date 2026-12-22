@@ -628,7 +628,6 @@ function OpenCommandPaletteDialog(props: {
     AuthOrchestrationOperateScope,
   );
   const forkThread = useForkThread();
-  const providersByEnvironment = useEnvironmentProviders();
   const canShareActiveThreadWithGuest = useAtomValue(
     canShareWithGuestAtom(activeThread?.environmentId ?? ("" as EnvironmentId)),
   );
