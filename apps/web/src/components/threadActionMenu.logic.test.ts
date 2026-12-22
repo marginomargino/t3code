@@ -147,6 +147,7 @@ describe("buildSidebarThreadMenuItems", () => {
     expect(disabled(items)).toEqual([
       "pin",
       "rename",
+      "fork",
       "regenerate-title",
       "organize",
       "group",

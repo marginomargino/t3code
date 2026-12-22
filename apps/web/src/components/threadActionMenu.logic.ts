@@ -503,6 +503,7 @@ export function buildSidebarThreadMenuItems(
         label: resolve(msg("Rename…")),
         disabled: state.canRename === false,
       },
+      { id: "fork", label: resolve(msg("Fork thread")), disabled: !threadCanFork(state) },
       ...(state.supports.titleRegeneration
         ? [
             {
