@@ -482,6 +482,7 @@ export function buildSidebarThreadMenuItems(
             },
           ]
         : []),
+      { id: "restart-session", label: resolve(msg("Restart agent session")) },
       ...submenuOrSingle(
         {
           id: "organize",
