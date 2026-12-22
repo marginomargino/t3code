@@ -67,15 +67,22 @@ for pkg in apps/*/package.json packages/*/package.json; do
   fi
 done
 
+if ((${#failed[@]})); then
+  echo "typecheck FAILED in ${#failed[@]} package(s); fix on the owning fork/* branch before publishing:" >&2
+  printf '  %s\n' "${failed[@]}" >&2
+else
+  echo "typecheck passed in every package"
+fi
+
+# A clean merge can still leave a feature in code upstream no longer uses, with its own unit
+# tests green, so each one is checked where the user meets it.
+guards="${TMPDIR:-/tmp}/fork-guards.py"
+git show fork-meta:fork-guards.py >"$guards"
+python3 "$guards" || failed+=("fork guards")
+((${#failed[@]} == 0)) || exit 1
+
 # Publishing stays a deliberate step: print the push, never run it.
 # Rebased branches need the lease; --prune drops fork/* branches deleted here.
 if git remote get-url fork >/dev/null 2>&1; then
   echo "publish: git push --force-with-lease --prune fork main fork-meta 'refs/heads/fork/*:refs/heads/fork/*'"
 fi
-
-if ((${#failed[@]})); then
-  echo "typecheck FAILED in ${#failed[@]} package(s); fix on the owning fork/* branch before publishing:" >&2
-  printf '  %s\n' "${failed[@]}" >&2
-  exit 1
-fi
-echo "typecheck passed in every package"

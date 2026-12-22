@@ -1,0 +1,109 @@
+{
+  "fork/01-test-skip-worktrees": "Test runner config only: root runs skip .claude/worktrees.",
+  "fork/02-agents-no-evals": "AGENTS.md text only.",
+  "fork/10-mcp-settings": [
+    "apps/server/src/mcp/toolkits/environment/McpSettings.forkGuard.test.ts",
+    "apps/server/src/mcp/toolkits/environment/handlers.test.ts",
+    "apps/server/src/provider/AgentContextBudget.test.ts"
+  ],
+  "fork/20-ai-thread-search": [
+    "apps/web/src/components/Sidebar.aiThreadFind.forkGuard.browser.test.tsx",
+    "apps/server/src/mcp/toolkits/core.test.ts",
+    "packages/provider-core/src/server/lazyAdapter.forkGuard.test.ts"
+  ],
+  "fork/30-t3000-branding": [
+    "apps/web/src/branding.forkGuard.test.ts"
+  ],
+  "fork/50-thread-forks": [
+    "apps/web/src/components/Sidebar.threadForks.forkGuard.browser.test.tsx",
+    "apps/web/src/components/threadActionMenu.logic.test.ts"
+  ],
+  "fork/53-agent-line-breaks": [
+    "apps/web/src/components/ChatView.assistantLineBreaks.forkGuard.browser.test.tsx"
+  ],
+  "fork/54-copy-line-no-newlines": [
+    "apps/web/src/components/ChatMarkdown.copyLines.forkGuard.browser.test.tsx"
+  ],
+  "fork/55-sidebar-recent-first": [
+    "apps/web/src/components/Sidebar.recentFirst.forkGuard.browser.test.tsx"
+  ],
+  "fork/56-waiting-color": [
+    "apps/web/src/components/Sidebar.waitingColor.forkGuard.browser.test.tsx"
+  ],
+  "fork/57-idle-compaction-threshold": [
+    "apps/server/src/orchestration-v2/IdleCompaction.forkGuard.test.ts",
+    "apps/server/src/orchestration-v2/IdleCompaction.test.ts"
+  ],
+  "fork/58-claude-rollback-empty-turn": [
+    "apps/server/src/orchestration-v2/Adapters/ClaudeRollback.forkGuard.test.ts"
+  ],
+  "fork/59-plan-mode": [
+    "apps/web/src/components/chat/ChatComposer.planMode.forkGuard.browser.test.tsx"
+  ],
+  "fork/60-usage-limits": [
+    "apps/web/src/components/chat/ThreadDetailsCard.usageLimits.forkGuard.browser.test.tsx"
+  ],
+  "fork/61-restart-session-menu": [
+    "apps/web/src/components/ChatView.restartSession.forkGuard.browser.test.tsx",
+    "apps/web/src/components/threadActionMenu.logic.test.ts"
+  ],
+  "fork/62-pinned-message": [
+    "apps/web/src/components/ChatView.pinnedMessage.forkGuard.browser.test.tsx"
+  ],
+  "fork/63-idle-sessions-30-min": [
+    "apps/server/src/orchestration-v2/ProviderSessionManager.test.ts"
+  ],
+  "fork/64-background-wait-prompt": [
+    "apps/server/src/orchestration-v2/Adapters/ClaudeBackgroundWait.forkGuard.test.ts"
+  ],
+  "fork/65-held-queue-release": [
+    "apps/server/src/orchestration-v2/HeldSenderQueue.forkGuard.test.ts"
+  ],
+  "fork/66-mcp-run-usage": [
+    "apps/server/src/mcp/OrchestratorMcpService.activity.test.ts",
+    "apps/server/src/mcp/OrchestratorMcpToolkit.integration.test.ts"
+  ],
+  "fork/67-codex-auth-json-lock": [
+    "apps/server/src/provider/Drivers/CodexHomeLayout.test.ts"
+  ],
+  "fork/68-question-send-queues": [
+    "apps/server/stories/SteeringAndStop.story.ts"
+  ],
+  "fork/69-thread-state-dir": [
+    "apps/server/src/orchestration-v2/Adapters/ClaudeThreadStateDirectory.forkGuard.test.ts",
+    "apps/server/src/orchestration-v2/Adapters/CodexAdapter.test.ts",
+    "packages/provider-muse/src/server/MuseThreadStateDirectory.forkGuard.test.ts"
+  ],
+  "fork/70-user-shell-commands": [
+    "apps/web/src/components/chat/ChatComposer.shellMode.forkGuard.browser.test.tsx"
+  ],
+  "fork/71-restart-approvals": [
+    "apps/server/stories/RestartAndRecovery.story.ts"
+  ],
+  "fork/72-network-failure-resume": [
+    "apps/server/src/orchestration-v2/NetworkFailureResume.forkGuard.test.ts",
+    "apps/server/src/orchestration-v2/NetworkFailureResumeWorker.test.ts"
+  ],
+  "fork/73-delegate-usage-limit": [
+    "apps/server/src/orchestration-v2/UsageLimitRecoveryWorker.test.ts"
+  ],
+  "fork/80-claude-session-import": [
+    "apps/web/src/components/CommandPalette.importClaudeSession.forkGuard.browser.test.tsx",
+    "apps/server/src/mcp/toolkits/project/ClaudeSessionImport.forkGuard.test.ts",
+    "apps/server/src/project/AgentSessionImporter.test.ts",
+    "apps/server/src/provider/AgentContextBudget.test.ts"
+  ],
+  "fork/90-claude-artifacts": [
+    "apps/server/src/orchestration-v2/Adapters/ClaudeArtifacts.forkGuard.test.ts"
+  ],
+  "fork/95-local-rebuild": [
+    "apps/desktop/src/electron/LocalRebuildUpdater.test.ts",
+    "apps/desktop/src/updates/DesktopUpdates.test.ts",
+    "scripts/build-desktop-artifact.test.ts"
+  ],
+  "fork/97-agent-terminals": [
+    "apps/server/src/mcp/TerminalMcpService.test.ts",
+    "apps/server/src/mcp/toolkits/terminal/McpTerminal.forkGuard.test.ts",
+    "apps/server/src/provider/AgentContextBudget.test.ts"
+  ]
+}
