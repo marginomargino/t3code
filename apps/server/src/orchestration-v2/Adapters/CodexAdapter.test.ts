@@ -700,6 +700,7 @@ const openCodexHarness = Effect.fn("CodexAdapter.test.openCodexHarness")(functio
     readonly attachmentsDir?: string;
     readonly runtimePolicy?: Partial<ProviderAdapter.ProviderAdapterRuntimePolicy>;
     readonly ensureThread?: boolean;
+    readonly environment?: NodeJS.ProcessEnv;
   } = {},
 ) {
   const scenario = options.scenario ?? "codex-test";
@@ -717,7 +718,7 @@ const openCodexHarness = Effect.fn("CodexAdapter.test.openCodexHarness")(functio
   const adapter = yield* CodexAdapter.makeCodexAdapter({
     instanceId: CODEX_DEFAULT_INSTANCE_ID,
     settings: DEFAULT_CODEX_SETTINGS,
-    environment: {},
+    environment: options.environment ?? {},
     clientFactory: {
       open: () =>
         Effect.succeed(
@@ -1802,6 +1803,7 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
         endpoint: "http://127.0.0.1:43123/mcp",
         authorizationHeader: "Bearer secret-codex-token",
         browserToolsAvailable: true,
+        threadStateDirectory: "/state/codex",
         tools: {
           servers: [
             {
@@ -1861,6 +1863,7 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
       });
       const { controller, harness } = yield* openCodexHarness({
         scenario,
+        environment: { PLAYWRIGHT_MCP_USER_DATA_DIR: "${T3CODE_THREAD_STATE_DIR}/browser" },
         client: {
           onRequest: (method, _params, _ctrl, fallback) =>
             method === "config/read"
@@ -1897,16 +1900,26 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
       for (const name of ["envprobe", "gateway", "wrapped"])
         assert.equal(config[`mcp_servers.${name}.env.T3CODE_THREAD_ID`], `thread-${scenario}`);
       assert.equal(config["mcp_servers.envprobe.env.T3CODE_MCP_SERVER"], "1");
+      assert.equal(config["mcp_servers.envprobe.env.T3CODE_THREAD_STATE_DIR"], "/state/codex");
       // Codex finds a server's saved tools by its env, so a browser server's is the same in every
       // thread. The start limit is what differs, or Codex could share the browser.
       assert.notProperty(config, "mcp_servers.playwright.env.T3CODE_THREAD_ID");
+      assert.notProperty(config, "mcp_servers.playwright.env.T3CODE_THREAD_STATE_DIR");
+      // A profile the user keeps in the thread's folder still reaches the browser server.
+      assert.equal(
+        config["mcp_servers.playwright.env.PLAYWRIGHT_MCP_USER_DATA_DIR"],
+        "/state/codex/browser",
+      );
       const playwrightLimit = Number(config["mcp_servers.playwright.startup_timeout_sec"]);
       assert.isTrue(playwrightLimit > 60 && playwrightLimit < 61);
       const devtools = config["mcp_servers.devtools"] as {
         readonly env: unknown;
         readonly startup_timeout_sec: number;
       };
-      assert.deepEqual(devtools.env, { T3CODE_MCP_SERVER: "1" });
+      assert.deepEqual(devtools.env, {
+        PLAYWRIGHT_MCP_USER_DATA_DIR: "/state/codex/browser",
+        T3CODE_MCP_SERVER: "1",
+      });
       assert.isTrue(devtools.startup_timeout_sec > 30 && devtools.startup_timeout_sec < 31);
       // Threads with the same limit could share a browser. A string hash gave these two the same.
       for (const id of [
@@ -1925,12 +1938,23 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
       assert.deepEqual(config["mcp_servers.shared"], {
         command: "node",
         args: ["shared.js"],
-        env: { SOURCE: "pilot", T3CODE_THREAD_ID: `thread-${scenario}`, T3CODE_MCP_SERVER: "1" },
+        env: {
+          SOURCE: "pilot",
+          T3CODE_THREAD_STATE_DIR: "/state/codex",
+          PLAYWRIGHT_MCP_USER_DATA_DIR: "/state/codex/browser",
+          T3CODE_THREAD_ID: `thread-${scenario}`,
+          T3CODE_MCP_SERVER: "1",
+        },
       });
       assert.deepEqual(config["mcp_servers.managed"], {
         command: "node",
         args: [],
-        env: { T3CODE_THREAD_ID: `thread-${scenario}`, T3CODE_MCP_SERVER: "1" },
+        env: {
+          T3CODE_THREAD_STATE_DIR: "/state/codex",
+          PLAYWRIGHT_MCP_USER_DATA_DIR: "/state/codex/browser",
+          T3CODE_THREAD_ID: `thread-${scenario}`,
+          T3CODE_MCP_SERVER: "1",
+        },
       });
       assert.deepEqual(config["mcp_servers.switched"], {
         url: "https://example.com/mcp",
