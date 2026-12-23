@@ -60,6 +60,7 @@ import {
 import * as CheckpointStore from "../checkpointing/CheckpointStore.ts";
 import * as GitWorkflow from "../git/GitWorkflowService.ts";
 import type * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
+import { CHECKPOINT_REFS_PREFIX } from "../vcs/VcsDriver.ts";
 import { parseGitCloneProgressLine } from "../project/gitCloneProgress.ts";
 import * as ProjectService from "../project/ProjectService.ts";
 import * as ProjectSetupScriptRunner from "../project/ProjectSetupScriptRunner.ts";
@@ -309,6 +310,8 @@ export class ThreadLaunchService extends Context.Service<
     >;
     /** True only when the project's folder is known not to be a Git repository. */
     readonly isNonGitProject: (projectId: ProjectId) => Effect.Effect<boolean>;
+    /** True when the project is one Git repository and tracks no other Git folder. */
+    readonly isSingleRepositoryProject: (projectId: ProjectId) => Effect.Effect<boolean>;
     /**
      * The repositories a worktree child gets in a project with several: those of the task folder
      * at `parentWorktreePath`, else every one, since an agent cannot choose them. Fails when that
@@ -626,6 +629,16 @@ const make = Effect.gen(function* () {
     );
   });
 
+  const isSingleRepositoryProject: ThreadLaunchService["Service"]["isSingleRepositoryProject"] =
+    Effect.fn("ThreadLaunchService.isSingleRepositoryProject")(function* (projectId) {
+      if (yield* isNonGitProject(projectId)) return false;
+      // Provisioning makes a task folder whenever this plans one; it then mixes repositories.
+      const plan = yield* taskFolders
+        .plan({ projectId, uncapped: true })
+        .pipe(Effect.orElseSucceed(() => undefined));
+      return plan === null;
+    });
+
   /**
    * A recorded worktree strategy can outlive the ref it names: tasks saved before
    * the base followed the repo's default branch kept `"main"`, and a base branch
@@ -895,7 +908,8 @@ const make = Effect.gen(function* () {
               refName: startRef === "-" ? "@{-1}" : startRef,
             })
             .pipe(Effect.mapError(mapError(input, "provision-worktree", threadId))));
-        if (!recordedBaseResolves) {
+        // A fork's snapshot base is the work it continues; another base would silently drop it.
+        if (!recordedBaseResolves && !startRef.startsWith(`${CHECKPOINT_REFS_PREFIX}/`)) {
           const remoteName =
             remote?.remoteName ??
             (yield* git
@@ -2113,6 +2127,7 @@ const make = Effect.gen(function* () {
     launch,
     checkWorktreeBase,
     isNonGitProject,
+    isSingleRepositoryProject,
     childWorktreeRepositories,
     resolveClientWorkspaceStrategy,
     retryPreparation,

@@ -112,6 +112,25 @@ Merging or closing a PR can settle the thread if you opened it there, checked it
 
 An agent can also designate a PR for review when it launches a dedicated thread. That PR can settle the review thread even in a separate worktree. A fork keeps the PR link but loses the review designation. Asking for a review in an existing thread or having the agent link a PR for context doesn’t give it that designation.
 
+## Fork a thread
+
+On web and desktop, choose **Fork thread** from a thread's right-click menu, the chat
+header menu, or the command palette to continue its latest finished turn in a new thread.
+Claude threads can be forked while they are working; the fork starts from the last finished
+turn and the running turn continues undisturbed. Other providers make the action available
+once the thread is idle. To fork from an earlier response, use the fork action on that message
+instead.
+
+A fork shows **↳** and its parent's title under its own; click it to open the parent.
+To nest forks below their parent when both are in the same section, use the tree button in
+the sidebar header (shown while a fork is listed) or **Settings → General → Show forks under
+parent**. Outside the pinned section, a nested tree sits where its highest thread would, so when
+the list is ordered by activity, activity in a fork lifts the whole tree.
+
+Use **Finalize** on a fork's latest response to have its agent write a recap and settle the
+fork. The parent's agent receives the recap with your next message in the parent thread.
+If you merge without finalizing, the fork's last reply goes to the parent the same way.
+
 ## Find and reference work
 
 - **Command palette** (`Cmd/Ctrl+K`): Searches threads across connected environments by title, branch, PR, project, and message contents (use `"exact phrase"` for exact matches). On mobile, use the thread list search (or `Cmd+K` on iPad with a keyboard).

@@ -1,7 +1,10 @@
 import {
+  type CheckpointId,
   ContextTransferId,
+  ModelSelection,
   OrchestrationV2Actor,
   OrchestrationV2AppThread,
+  type OrchestrationV2Checkpoint,
   OrchestrationV2ContextSourcePoint,
   OrchestrationV2ContextTransfer,
   OrchestrationV2CreationSource,
@@ -50,6 +53,28 @@ export function forkableSourceRunStatusError(
   return `Fork source run ${run.id} is ${run.status}; in-progress and rolled-back runs cannot be forked.`;
 }
 
+/**
+ * The ready snapshot a fork's new worktree starts from: the named checkpoint, else the run's
+ * latest. Only the thread's root scope counts; subagent and repository scopes hold others.
+ */
+export function forkPointSnapshot(
+  projection: Pick<OrchestrationV2ThreadProjection, "checkpoints" | "checkpointScopes">,
+  runId: OrchestrationV2Run["id"],
+  checkpointId?: CheckpointId,
+): OrchestrationV2Checkpoint | undefined {
+  const ready = projection.checkpoints.filter(
+    (checkpoint) =>
+      checkpoint.runId === runId &&
+      checkpoint.status === "ready" &&
+      projection.checkpointScopes.some(
+        (scope) => scope.id === checkpoint.scopeId && scope.kind === "root_run",
+      ),
+  );
+  if (checkpointId !== undefined) return ready.find((checkpoint) => checkpoint.id === checkpointId);
+  // A restarted run captures again in the same scope, at a higher ordinal.
+  return ready.toSorted((left, right) => right.ordinalWithinScope - left.ordinalWithinScope)[0];
+}
+
 export interface ThreadForkServiceV2Shape {
   readonly plan: (input: {
     readonly sourceProjection: Pick<OrchestrationV2ThreadProjection, "thread">;
@@ -64,6 +89,10 @@ export interface ThreadForkServiceV2Shape {
     readonly sideChat?: boolean;
     /** The group the fork joins: its source's, or one made for both. Not for a side chat. */
     readonly group?: ThreadGroup;
+    /** Replaces the model and provider instance the fork inherits. */
+    readonly modelSelection?: ModelSelection;
+    /** The fork prepares its own worktree instead of sharing its source's checkout. */
+    readonly newWorktree?: boolean;
     readonly createdBy: OrchestrationV2Actor;
     readonly creationSource: OrchestrationV2CreationSource;
     readonly createdAt: DateTime.Utc;
@@ -121,6 +150,16 @@ export const layer: Layer.Layer<ThreadForkServiceV2> = Layer.succeed(
       const targetThread: OrchestrationV2AppThread = {
         ...inherited,
         ...(input.group === undefined ? {} : { group: input.group }),
+        ...(input.modelSelection === undefined
+          ? {}
+          : {
+              modelSelection: input.modelSelection,
+              providerInstanceId: input.modelSelection.instanceId,
+            }),
+        // Run preparation binds the new worktree; the source branch's PR stays with the source.
+        ...(input.newWorktree === true
+          ? { branch: null, worktreePath: null, branchPullRequest: null }
+          : {}),
         // PR context follows the conversation; watches and review ownership stay with the source.
         pullRequests: input.sourceProjection.thread.pullRequests?.map(
           ({ watch: _watch, endedWatch: _endedWatch, reviewTarget: _reviewTarget, ...link }) =>

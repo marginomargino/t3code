@@ -860,6 +860,52 @@ it.live("a custom generated branch name that is taken gets a free suffix", () =>
   ),
 );
 
+it.live("fails a worktree whose fork snapshot base is gone instead of using another base", () =>
+  withGitRepo("launch-snapshot-gone-", ({ repo, git }) =>
+    Effect.gen(function* () {
+      const fixture = makeLaunchFixture({ workspaceRoot: repo });
+      yield* Effect.gen(function* () {
+        const launches = yield* ThreadLaunch.ThreadLaunchService;
+        const launched = yield* launches.launch(
+          launchInput({
+            command: "command:launch:snapshot-gone",
+            thread: "thread:snapshot-gone",
+            message: "Continue from the snapshot",
+            workspace: {
+              type: "worktree",
+              baseRef: "refs/t3/orchestration-v2/checkpoints/gone/ordinal/1",
+              startFromOrigin: false,
+            },
+          }),
+        );
+        const projection = yield* preparationSettled(launched.threadId);
+        assert.equal(projection.runs[0]?.status, "failed");
+        assert.isNull(projection.thread.worktreePath);
+        assert.notInclude(yield* git.listLocalBranchNames(repo), "generated-branch");
+      }).pipe(Effect.provide(fixture.layer));
+    }),
+  ),
+);
+
+it.live("counts a project with another Git folder inside as more than one repository", () =>
+  withGitRepo("launch-single-repository-", ({ repo, git }) =>
+    Effect.gen(function* () {
+      const fixture = makeLaunchFixture({ workspaceRoot: repo });
+      const single = yield* Effect.gen(function* () {
+        const launches = yield* ThreadLaunch.ThreadLaunchService;
+        return yield* launches.isSingleRepositoryProject(projectId);
+      }).pipe(Effect.provide(fixture.layer));
+      assert.isTrue(single);
+      yield* git.execute({ operation: "launch-test", cwd: repo, args: ["init", "nested"] });
+      const nested = yield* Effect.gen(function* () {
+        const launches = yield* ThreadLaunch.ThreadLaunchService;
+        return yield* launches.isSingleRepositoryProject(projectId);
+      }).pipe(Effect.provide(makeLaunchFixture({ workspaceRoot: repo }).layer));
+      assert.isFalse(nested);
+    }),
+  ),
+);
+
 it.live("refuses a new worktree whose explicit branch already exists", () =>
   withGitRepo("launch-branch-exists-", ({ tmp, repo, git }) =>
     Effect.gen(function* () {

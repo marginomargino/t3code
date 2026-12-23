@@ -737,10 +737,47 @@ export const Thread = {
       }),
   }),
 
+  /** Stands in for run preparation: releases or fails the latest preparing run, or retries a failed one. */
+  settlePrepared: (threadId: ThreadId, outcome: "release" | "fail" | "retry"): CommandBuilder => ({
+    _tag: "CommandBuilder",
+    label: `prepared-run.${outcome}`,
+    threadId,
+    build: (ctx, tid) =>
+      projectionOf(ctx.orchestrator, tid).pipe(
+        Effect.flatMap((projection) => {
+          const wanted = outcome === "retry" ? "failed" : "preparing";
+          const run = projection.runs.findLast((candidate) => candidate.status === wanted);
+          if (run === undefined)
+            return Effect.fail(new StepFailed({ message: `${tid}: no ${wanted} run` }));
+          const common = { commandId: ctx.nextCommandId(outcome), threadId: tid, runId: run.id };
+          return Effect.succeed(
+            outcome !== "fail"
+              ? { type: `prepared-run.${outcome}` as const, ...common }
+              : {
+                  type: "prepared-run.fail" as const,
+                  ...common,
+                  failure: {
+                    class: "validation_error" as const,
+                    message: "Worktree setup failed.",
+                    code: null,
+                    retryable: false,
+                  },
+                },
+          );
+        }),
+      ),
+  }),
+
   fork: (
     sourceThreadId: ThreadId,
     targetThreadId: ThreadId,
-    options: { readonly title?: string; readonly sideChat?: boolean } = {},
+    options: {
+      readonly title?: string;
+      readonly sideChat?: boolean;
+      readonly modelSelection?: ModelSelection;
+      /** The first task; `worktree` starts it in a new worktree from the fork point. */
+      readonly message?: { readonly text: string; readonly worktree?: true };
+    } = {},
   ): CommandBuilder => ({
     _tag: "CommandBuilder",
     label: `${options.sideChat === true ? "sideChat" : "thread.fork"} (${sourceThreadId} → ${targetThreadId})`,
@@ -755,12 +792,29 @@ export const Thread = {
         sourcePoint: { type: "latest_stable" },
         ...(options.title === undefined ? {} : { title: options.title }),
         ...(options.sideChat === undefined ? {} : { sideChat: options.sideChat }),
+        ...(options.modelSelection === undefined ? {} : { modelSelection: options.modelSelection }),
+        ...(options.message === undefined
+          ? {}
+          : {
+              initialMessage: {
+                messageId: ctx.nextMessageId("fork"),
+                text: options.message.text,
+                attachments: [],
+                ...(options.message.worktree === true
+                  ? { workspaceStrategy: { type: "worktree" as const } }
+                  : {}),
+              },
+            }),
         createdBy: "user",
         creationSource: "web",
       }),
   }),
 
-  mergeBack: (sourceThreadId: ThreadId, targetThreadId: ThreadId): CommandBuilder => ({
+  mergeBack: (
+    sourceThreadId: ThreadId,
+    targetThreadId: ThreadId,
+    options: { readonly finalReplyOnly?: true } = {},
+  ): CommandBuilder => ({
     _tag: "CommandBuilder",
     label: `thread.merge_back (${sourceThreadId} → ${targetThreadId})`,
     threadId: targetThreadId,
@@ -772,6 +826,7 @@ export const Thread = {
         sourceThreadId: source,
         targetThreadId: target,
         sourcePoint: { type: "latest_stable" },
+        ...options,
         createdBy: "user",
         creationSource: "web",
       }),

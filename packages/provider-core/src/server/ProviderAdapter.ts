@@ -664,6 +664,8 @@ export interface ProviderAdapterEnsureThreadInput {
 export interface ProviderAdapterTurnInput {
   readonly agentFeedback?: AgentFeedbackMode;
   readonly appThread: OrchestrationV2AppThread;
+  /** Set on fork threads; the title is null when the parent was deleted. */
+  readonly forkParent?: { readonly threadId: ThreadId; readonly title: string | null };
   readonly threadId: ThreadId;
   readonly runId: RunId;
   readonly runOrdinal: number;
