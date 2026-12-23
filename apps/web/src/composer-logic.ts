@@ -29,7 +29,15 @@ export {
   type ComposerTrigger,
   type ComposerTriggerKind,
 } from "@t3tools/shared/composerTrigger";
-export type ComposerSlashCommand = "model" | "secret" | "side" | "btw" | "clear" | "fork";
+export type ComposerSlashCommand =
+  | "model"
+  | "plan"
+  | "default"
+  | "secret"
+  | "side"
+  | "btw"
+  | "clear"
+  | "fork";
 export type ComposerSubmissionIntent = "foreground" | "background" | "next" | "alternate";
 
 export function isPathSuggestionCurrent(
@@ -253,6 +261,18 @@ export function composerStateAtPromptEnd(
     cursor,
     trigger: literalText ? null : detectComposerTrigger(text, text.length),
   };
+}
+
+export function parseStandaloneComposerSlashCommand(
+  text: string,
+): Extract<ComposerSlashCommand, "plan" | "default"> | null {
+  const match = /^\/(plan|default)\s*$/i.exec(text.trim());
+  if (!match) {
+    return null;
+  }
+  const command = match[1]?.toLowerCase();
+  if (command === "plan") return "plan";
+  return "default";
 }
 
 /**
