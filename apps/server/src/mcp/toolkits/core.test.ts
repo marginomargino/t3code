@@ -4,6 +4,7 @@ import {
   CommandId,
   DEFAULT_SERVER_SETTINGS,
   EnvironmentId,
+  EventId,
   GitRefName,
   MessageId,
   NodeId,
