@@ -304,6 +304,7 @@ import * as RemoteOpenTargets from "./environment/RemoteOpenTargets.ts";
 import * as DefectReporter from "./observability/DefectReporter.ts";
 import * as EventLoopMonitor from "./observability/EventLoopMonitor.ts";
 import * as BackgroundPolicy from "./background/BackgroundPolicy.ts";
+import * as ClientSettingsRegistry from "./clientSettings/ClientSettingsRegistry.ts";
 import * as EnvironmentAuth from "./auth/EnvironmentAuth.ts";
 import { requiredScopeForDeviceList, rpcAuthorizationError } from "./auth/RpcAuthorization.ts";
 import * as RpcAuthorization from "./auth/RpcAuthorization.ts";
@@ -1251,6 +1252,8 @@ const SERVER_CONFIG_WS_RPC_TAGS = [
   WS_METHODS.serverUpsertKeybinding,
   WS_METHODS.serverRemoveKeybinding,
   WS_METHODS.serverRefreshProviders,
+  WS_METHODS.clientSettingsReport,
+  WS_METHODS.subscribeClientSettingsPatches,
 ] as const;
 export const ServerConfigWsRpcGroup = pickServerWsRpcGroup(SERVER_CONFIG_WS_RPC_TAGS);
 
@@ -2329,6 +2332,8 @@ export const layerServerConfigWsRpc = (options: {
       const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
       const eventLoopMonitor = yield* EventLoopMonitor.EventLoopMonitor;
       const hostResources = yield* HostResources.HostResources;
+      const clientSettingsRegistry = yield* ClientSettingsRegistry.ClientSettingsRegistry;
+      const sessions = yield* SessionStore.SessionStore;
       const deviceHostContext =
         yield* Effect.context<Effect.Services<ReturnType<typeof remoteSshDeviceHosts>>>();
       const canManageProviders = currentSession.scopes.includes(AuthProvidersManageScope);
@@ -2499,6 +2504,21 @@ export const layerServerConfigWsRpc = (options: {
       });
 
       return ServerConfigWsRpcGroup.of({
+        [WS_METHODS.clientSettingsReport]: (input) =>
+          clientSettingsRegistry.report(currentSession.sessionId, input),
+        [WS_METHODS.subscribeClientSettingsPatches]: (input) =>
+          Stream.unwrap(
+            sessions.listActive().pipe(
+              Effect.map(
+                (active) => active.find((s) => s.sessionId === currentSession.sessionId)?.client,
+              ),
+              // The label only names the client for agents; attach without it.
+              Effect.orElseSucceed(() => undefined),
+              Effect.map((client) =>
+                clientSettingsRegistry.attach(currentSession.sessionId, input, client),
+              ),
+            ),
+          ),
         [WS_METHODS.serverGetConfig]: (_input) =>
           loadServerConfig({
             usageLimitsCommand: false,
@@ -2510,29 +2530,16 @@ export const layerServerConfigWsRpc = (options: {
             ServerSettings.redactServerSettingsForClient(settings, settingsClient),
           ),
         [WS_METHODS.serverSetTelemetryTier]: (input) => analytics.setTier(input),
-        [WS_METHODS.serverUpdateSettings]:
-          /* Request instrumentation already owns the span; keep this helper in that context. */
-          Effect.fnUntraced(function* ({
-            patch,
-            providerInstanceMutation,
-            sparseResult,
-            settingsDefaultsDigest,
-          }) {
-            const deviceHosts = patch.deviceHosts
-              ? yield* remoteSshDeviceHosts(patch.deviceHosts).pipe(
-                  Effect.provide(deviceHostContext),
-                )
-              : undefined;
-            const nextPatch = { ...patch, ...(deviceHosts ? { deviceHosts } : {}) };
-            const settings = yield* providerInstanceMutation === undefined
-              ? serverSettings.updateSettings(nextPatch)
-              : serverSettings.updateProviderInstance(providerInstanceMutation, nextPatch);
-            const redacted = ServerSettings.redactServerSettingsForClient(settings, settingsClient);
-            return sparseResult === true &&
-              settingsDefaultsDigest === SERVER_SETTINGS_DEFAULTS_DIGEST
-              ? { ...redacted, sparseWire: true as const }
-              : redacted;
-          }),
+        [WS_METHODS.serverUpdateSettings]: (input) =>
+          ServerSettings.applyClientSettingsUpdate(serverSettings, input, settingsClient).pipe(
+            Effect.map((redacted) =>
+              input.sparseResult === true &&
+              input.settingsDefaultsDigest === SERVER_SETTINGS_DEFAULTS_DIGEST
+                ? { ...redacted, sparseWire: true as const }
+                : redacted,
+            ),
+            Effect.provide(deviceHostContext),
+          ),
         [WS_METHODS.serverUpsertKeybinding]:
           /* Request instrumentation already owns the span; keep this helper in that context. */
           Effect.fnUntraced(function* (rule) {
