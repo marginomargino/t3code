@@ -265,7 +265,15 @@ export interface MessagesTimelineHistoryControls {
   readonly onLoadGap?: (seamItemId: string) => Promise<unknown>;
 }
 
+export interface PinnedMessageJump {
+  threadKey: string;
+  messageId: MessageId;
+  jump: () => void;
+}
+
 interface MessagesTimelineProps {
+  pinnedMessageId?: MessageId | null;
+  pinnedMessageJumpRef?: Ref<PinnedMessageJump | null>;
   pendingApprovals?: ReadonlyArray<PendingApproval>;
   heldApprovalRequestIds?: ReadonlySet<string> | undefined;
   respondingRequestIds?: TimelineRowSharedState["respondingRequestIds"];
@@ -416,6 +424,8 @@ export function MessagesTimeline(props: MessagesTimelineProps) {
 }
 
 const ConversationTimeline = memo(function ConversationTimeline({
+  pinnedMessageId = null,
+  pinnedMessageJumpRef,
   pendingApprovals = EMPTY_PENDING_APPROVALS,
   heldApprovalRequestIds,
   respondingRequestIds = EMPTY_RESPONDING_REQUEST_IDS,
@@ -912,6 +922,32 @@ const ConversationTimeline = memo(function ConversationTimeline({
   // release follow where nothing listens.
   const [attachedViewport, setAttachedViewport] = useState<TimelineViewport | null>(null);
   const navigateTimeline = () => viewportRef.current?.navigate({ releasesFollow: true });
+  const scrollToTimelineRow = (index: number, viewPosition?: number) => {
+    navigateTimeline();
+    void listRef.current?.scrollToIndex({
+      index,
+      animated: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+      viewOffset: TIMELINE_MINIMAP_TARGET_OFFSET,
+      ...(viewPosition === undefined ? {} : { viewPosition }),
+    });
+  };
+  const pinnedMessageRowId =
+    pinnedMessageId === null
+      ? undefined
+      : rows.find((row) => row.kind === "message" && row.message.id === pinnedMessageId)?.id;
+  const jumpToPinnedMessage = useStableCallback(() => {
+    if (pinnedMessageRowId === undefined) return;
+    const index = listRef.current?.getState().indexByKey(pinnedMessageRowId);
+    if (index !== undefined) scrollToTimelineRow(index, 0);
+  });
+  useImperativeHandle<PinnedMessageJump | null, PinnedMessageJump | null>(
+    pinnedMessageJumpRef,
+    () =>
+      pinnedMessageRowId === undefined || pinnedMessageId === null
+        ? null
+        : { threadKey: listIdentityKey, messageId: pinnedMessageId, jump: jumpToPinnedMessage },
+    [jumpToPinnedMessage, listIdentityKey, pinnedMessageId, pinnedMessageRowId],
+  );
   const restoreReady = restoringThreadPosition && rows.length > 0;
   const reportLeftEnd = useStableCallback(() => onIsAtEndChange(false));
   const [heldOpeningTarget, setHeldOpeningTarget] = useState<{
@@ -1991,14 +2027,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
                 hasPersistentGutter={minimapHasPersistentGutter}
                 hitStrip={minimapHitStrip}
                 stripMap={minimapStripMap}
-                onSelect={(item) => {
-                  navigateTimeline();
-                  void listRef.current?.scrollToIndex({
-                    index: item.rowIndex,
-                    animated: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-                    viewOffset: TIMELINE_MINIMAP_TARGET_OFFSET,
-                  });
-                }}
+                onSelect={(item) => scrollToTimelineRow(item.rowIndex)}
               />
             ) : null}
           </TooltipScrollDismissArea>
