@@ -87,6 +87,9 @@
   "fork/73-delegate-usage-limit": [
     "apps/server/src/orchestration-v2/UsageLimitRecoveryWorker.test.ts"
   ],
+  "fork/75-local-only-stays-loopback": [
+    "apps/server/src/cli/DesktopLoopback.forkGuard.test.ts"
+  ],
   "fork/80-claude-session-import": [
     "apps/web/src/components/CommandPalette.importClaudeSession.forkGuard.browser.test.tsx",
     "apps/server/src/mcp/toolkits/project/ClaudeSessionImport.forkGuard.test.ts",
