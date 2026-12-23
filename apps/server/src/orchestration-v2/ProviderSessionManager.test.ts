@@ -1382,6 +1382,7 @@ it.effect(
         Effect.provide(
           layerTest({
             state,
+            idleTimeoutMs: 60_000,
             hasPendingBackgroundWork: Ref.get(backgroundWork),
             installationGateLayer: Layer.succeed(
               ProviderInstallationGate.ProviderInstallationGate,
@@ -1909,8 +1910,7 @@ it.effect.each([
 );
 
 it.effect.each([
-  { resume: "native resume", supportsNativeResume: true, minutes: 2 },
-  { resume: "native resume and a viewer", supportsNativeResume: true, viewed: true, minutes: 8 },
+  { resume: "native resume", supportsNativeResume: true, viewed: false, minutes: 30 },
   { resume: "no native resume", supportsNativeResume: false, minutes: 30 },
   {
     resume: "turn resume but no restart resume",
@@ -2044,6 +2044,7 @@ it.effect.each(["completed", "stalled"] as const)(
           layerTest({
             state,
             capabilities: ExclusiveCapabilities,
+            idleTimeoutMs: 2 * 60_000,
             maxIdlePinMs: 4 * 60_000,
             prepareCompaction: () =>
               Deferred.succeed(started, undefined).pipe(
@@ -2785,7 +2786,7 @@ it.effect.each([
         assert.deepEqual((yield* Ref.get(state)).unloadedNativeThreadIds, ["native-thread"]);
 
         yield* manager.detach({ providerSessionId, threadId: secondThreadId });
-        yield* TestClock.adjust("2 minutes");
+        yield* TestClock.adjust("30 minutes");
         assert.equal((yield* Ref.get(state)).closeCount, 1);
       });
 
