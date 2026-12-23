@@ -12848,15 +12848,7 @@
   "0385e3e3daecde0e": "Angehängte Bilder an der längsten Seite auf höchstens 2000px skalieren. Deaktivieren, um die Originalgröße bis 10 MB beizubehalten; manche Anbieter lehnen sehr große Bilder in langen Threads ab. Auf diesem Gerät gespeichert.",
   "1665f300c7036112": "Skalierung von Bildanhängen auf Standard zurücksetzen",
   "299583213d216715": "skalieren verkleinern 2000px original volle auflösung foto screenshot upload eingabefeld",
-  "aa130182715b4eed": [
-    ["provider"],
-    " ",
-    ["window"],
-    ": ",
-    ["percent"],
-    "% left, resets in ",
-    ["duration"]
-  ],
+  "aa130182715b4eed": [["provider"], " ", ["window"], ": ", ["percent"], "% left, resets in ", ["duration"]],
   "798a33ac5ff997f3": [["provider"], " ", ["window"], ": ", ["percent"], "% left"],
   "8255451194795cb6": "Nutzung öffnen",
   "c98d609b6b792cae": "Week",
