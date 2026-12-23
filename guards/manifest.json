@@ -84,6 +84,9 @@
   "fork/73-delegate-usage-limit": [
     "apps/server/src/orchestration-v2/UsageLimitRecoveryWorker.test.ts"
   ],
+  "fork/74-thread-groups-in-order": [
+    "apps/web/src/components/Sidebar.groupsInOrder.forkGuard.browser.test.tsx"
+  ],
   "fork/75-local-only-stays-loopback": [
     "apps/server/src/cli/DesktopLoopback.forkGuard.test.ts"
   ],
