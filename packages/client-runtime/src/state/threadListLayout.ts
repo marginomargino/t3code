@@ -460,12 +460,7 @@ export function getThreadListOrderedSection(input: {
       ? reconcilePendingThreadOrder(input.pendingOrder, ordered)
       : null;
   // Moves plan against the visible order, which keeps group members together.
-  return [
-    ...adjacentGroupMembers(
-      applyPendingThreadOrder(ordered, input.section, pending),
-      input.section !== "pinned",
-    ),
-  ];
+  return [...adjacentGroupMembers(applyPendingThreadOrder(ordered, input.section, pending))];
 }
 
 export type ThreadListVariant = "card" | "slim" | "folder";
@@ -1380,10 +1375,7 @@ export function buildThreadListItems(input: {
   const orderedActive =
     projectFolders !== null || workingShelfEnabled
       ? partition.activeThreads
-      : adjacentGroupMembers(
-          applyPendingThreadOrder(partition.activeThreads, "active", pending),
-          true,
-        );
+      : adjacentGroupMembers(applyPendingThreadOrder(partition.activeThreads, "active", pending));
   const selectedThreadKey = input.selectedThreadKey ?? null;
   const shelves = deriveThreadListShelves({
     workingThreads: partition.workingThreads,

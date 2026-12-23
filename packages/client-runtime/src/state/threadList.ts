@@ -273,7 +273,7 @@ export function partitionThreadList<T extends PartitionableThread>(
       snoozed: isSnoozed,
       settled: isSettled,
       pinned: isPinned,
-      // A group stays in place while its members work, so its threads never wait in Working.
+      // Group members stay together in Active while they work.
       working:
         !isSnoozed &&
         !isSettled &&
@@ -297,16 +297,13 @@ export function partitionThreadList<T extends PartitionableThread>(
           ? sortInboxThreadsByReturn(active, input.inboxReturnAt, visibleThreads)
           : (input.sortSections?.active(active, visibleThreads) ??
               sortActiveThreadsByOrderKey(active, undefined, visibleThreads)),
-        true,
       );
-  const workingThreads = adjacentGroupMembers(sortWorkingThreadsBySend(working), true);
-  const snoozedByWake = sortSnoozedThreads(snoozed);
-  const snoozedThreads = adjacentGroupMembers(snoozedByWake, true);
+  const workingThreads = adjacentGroupMembers(sortWorkingThreadsBySend(working));
+  const snoozedThreads = adjacentGroupMembers(sortSnoozedThreads(snoozed));
   // Settled stays in settled order: the shelf pages by thread, then gathers each page's groups.
   const settledThreads = (input.sortSettled ?? sortSettledThreads)(settled);
-  // Read before grouping: listing groups first can put a later wake on the first row.
   const nextSnoozeWakeAt =
-    snoozedByWake.find((thread) => thread.snoozedUntil != null)?.snoozedUntil ?? null;
+    snoozedThreads.find((thread) => thread.snoozedUntil != null)?.snoozedUntil ?? null;
 
   return {
     visibleThreads,

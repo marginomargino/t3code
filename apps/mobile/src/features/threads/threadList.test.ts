@@ -1298,7 +1298,7 @@ describe("Working section beta", () => {
   const ids = (layout: ReturnType<typeof buildThreadListItems>) =>
     layout.items.map((item) => item.thread.id);
 
-  it("keeps a group and its rows in place while a member works and new members join", () => {
+  it("keeps working and new members together in Active, at the group's latest activity", () => {
     const group = { id: "g", name: "Group" };
     const modelSelection = makeRawThreadShell({}).modelSelection;
     const member = (id: string, createdAt: string, input: Partial<EnvironmentThreadShell> = {}) =>
@@ -1311,7 +1311,7 @@ describe("Working section beta", () => {
     const newer = makeThread({
       id: ThreadId.make("newer"),
       title: "newer",
-      // Created between the origin and its first child: the child must not lift the group past it.
+      // Created between the origin and its first child, so the child lifts the group past it.
       createdAt: "2026-06-01T09:30:00.000Z",
     });
     const older = makeThread({
@@ -1343,7 +1343,7 @@ describe("Working section beta", () => {
     });
     expect(ids(listed)).toEqual(["origin", "child", "remote", "latest", "newer", "older"]);
     expect(listed.items[0]?.outline?.differences).toMatchObject({ environment: true });
-    // A settled origin still holds the group's place.
+    // A settled origin stays in Settled while the listed members place the group.
     const settled = build({
       threads: [older, child, newer, remote, { ...origin, settledOverride: "settled" }],
     });

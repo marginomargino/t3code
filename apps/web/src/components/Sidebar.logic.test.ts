@@ -1,6 +1,7 @@
 import { presentThreadShell } from "@t3tools/client-runtime/state/models";
 import { threadKey } from "@t3tools/client-runtime/state/entities";
 import {
+  inboxActiveOrder,
   isThreadWorking as isSidebarThreadWorking,
   sortInboxThreadsByReturn,
 } from "@t3tools/client-runtime/state/thread-inbox";
@@ -38,6 +39,8 @@ import {
 } from "./Sidebar.logic";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import {
+  activeGroupSortKeys,
+  activeSortKeys,
   activeThreadSortKey,
   sortActiveThreadsByOrderKey,
   sortPinnedThreadsByOrderKey,
@@ -621,13 +624,13 @@ describe("Working shelf (beta)", () => {
       const grouped: readonly SidebarListItem[] = [
         marker("pinned-header"),
         marker("pinned-divider"),
+        row("a", "active"),
         heading("G"),
         member("g1", "G"),
         member("g2", "G"),
+        row("b", "active"),
         heading("H", true),
         member("h1", "H", true),
-        row("a", "active"),
-        row("b", "active"),
         row("c", "active"),
         marker("settled-header"),
         row("s1", "settled"),
@@ -644,10 +647,12 @@ describe("Working shelf (beta)", () => {
       const writable = new Set(keysById.keys());
 
       it.each([
-        { name: "under a heading", drag: "a", over: "g1", group: "G", order: "a g1 g2" },
-        { name: "between members", drag: "a", over: "g2", group: "G", order: "g1 a g2" },
-        { name: "out of its group", drag: "g2", over: "b", group: null, order: "b g2 c" },
-        { name: "last in its own group", drag: "g1", over: "g2", group: "G", order: "g2 g1 h1" },
+        { name: "under a heading", drag: "a", over: "heading:G", group: "G", order: "a g1 g2" },
+        { name: "between members", drag: "a", over: "g1", group: "G", order: "g1 a g2" },
+        { name: "below the last member", drag: "a", over: "g2", group: null, order: "g1 g2 a" },
+        { name: "out of its group", drag: "g2", over: "b", group: null, order: "g1 b g2" },
+        { name: "last in its own group", drag: "g1", over: "g2", group: "G", order: "g2 g1 b" },
+        { name: "above its own group", drag: "g1", over: "heading:G", group: null, order: "g1 g2" },
         { name: "on a collapsed heading", drag: "c", over: "heading:H", group: "H", order: "c h1" },
       ])("a thread dropped $name ends in group $group", ({ drag, over, group, order }) => {
         const target = resolveSidebarDropTarget(grouped, drag, over)!;
@@ -681,9 +686,113 @@ describe("Working shelf (beta)", () => {
             const id = groups.get(key);
             return { key, group: id === undefined ? null : { id, name: id } };
           }),
-          true,
         );
         expect(listed.map(({ key }) => key)).toEqual(target.activeOrder);
+      });
+
+      // g2 ran last, so its run holds the group above the older rows.
+      it.each([
+        { drag: "drag", over: "g2", order: "above g1 drag g2 below old", writes: "g1 drag g2" },
+        { drag: "drag", over: "heading:G", order: "above drag g1 g2 below old", writes: "drag" },
+        { drag: "drag", over: "below", order: "above g1 g2 drag below old", writes: "drag" },
+        { drag: "old", over: "g2", order: "above g1 old g2 below drag", writes: "g1 old g2" },
+        { drag: "g2", over: "g1", order: "above g2 g1 below drag old", writes: "g2 g1" },
+        { drag: "g1", over: "g2", order: "above g2 g1 below drag old", writes: "g2 g1" },
+        { drag: "g2", over: "below", order: "above g1 below g2 drag old", writes: "g2 g1" },
+        { drag: "g1", over: "below", order: "above g2 below g1 drag old", writes: "g1 g2" },
+        // With g1 offline, only the dragged thread takes a key. The group then lists by g1's age.
+        {
+          drag: "drag",
+          over: "g2",
+          order: "above g1 drag g2 below old",
+          writes: "drag",
+          offline: "g1",
+        },
+        {
+          drag: "g2",
+          over: "below",
+          order: "above g1 below g2 drag old",
+          writes: "g2",
+          offline: "g1",
+          lists: "above below g2 drag g1 old",
+        },
+        // A settled thread stays out of the group, so it lists below it.
+        {
+          drag: "done",
+          over: "g2",
+          order: "above g1 done g2 below drag old",
+          writes: "done",
+          lists: "above g1 g2 done below drag old",
+        },
+      ])("an inbox drop of $drag on $over lists where it was shown", (drop) => {
+        const { offline, lists } = { offline: undefined, lists: drop.order, ...drop };
+        const at = (hour: string) => `2026-03-09T${hour}:00:00.000Z`;
+        const group = { id: "G", name: "G" };
+        const thread = (id: string, hour: string, inGroup = false) => ({
+          id: ThreadId.make(id),
+          environmentId: localEnvironmentId,
+          createdAt: at(hour),
+          unsettledAt: null,
+          latestRun: id === "g2" ? makeLatestRun({ completedAt: at("14") }) : null,
+          group: inGroup ? group : null,
+        });
+        const threads = [
+          thread("above", "16"),
+          thread("g1", "09", true),
+          thread("g2", "10", true),
+          thread("below", "12"),
+          thread("drag", "11"),
+          thread("old", "08"),
+        ];
+        const done = thread("done", "07");
+        const items = [
+          marker("pinned-divider"),
+          row("above", "active"),
+          heading("G"),
+          member("g1", "G"),
+          member("g2", "G"),
+          row("below", "active"),
+          row("drag", "active"),
+          row("old", "active"),
+          marker("settled-header"),
+          row("done", "settled"),
+        ];
+        const activeOrder = ["above", "g1", "g2", "below", "drag", "old"];
+        expect(sortInboxThreadsByReturn(threads).map(({ id }) => id)).toEqual(activeOrder);
+        const order = inboxActiveOrder();
+        const target = resolveSidebarDropTarget(
+          items,
+          drop.drag,
+          drop.over,
+          activeGroupSortKeys(threads, order),
+        )!;
+        expect(target.activeOrder).toEqual(drop.order.split(" "));
+        const plan = planSidebarThreadDrop({
+          activeKey: drop.drag,
+          activeSection: drop.drag === "done" ? "settled" : "active",
+          target,
+          pinnedOrder: [],
+          pinnedKeysById: new Map(),
+          activeOrder,
+          activeKeysById: new Map<string, string>(
+            [...activeSortKeys(threads, order)].map(([entry, key]) => [entry.id, key]),
+          ),
+          reorderableKeys: new Set([...activeOrder, "done"].filter((id) => id !== offline)),
+        });
+        const assignments = plan.kind === "move-active" ? plan.assignments : [];
+        expect(assignments.map(({ id }) => id)).toEqual(drop.writes.split(" "));
+        const written = new Map(assignments.map(({ id, orderKey }) => [id, orderKey]));
+        const listed = drop.drag === "done" ? [...threads, done] : threads;
+        const dropped = listed.map((entry) => ({
+          ...entry,
+          ...(entry.id === drop.drag && entry !== done
+            ? { group: target.group === group.id ? group : null }
+            : {}),
+          ...(written.has(entry.id)
+            ? { activeOrderKey: written.get(entry.id)!, activeOrderAt: at("18") }
+            : {}),
+        }));
+        expect(sortInboxThreadsByReturn(dropped).map(({ id }) => id)).toEqual(lists.split(" "));
       });
 
       it("drops at the visible edges of a collapsed group that shows only the open thread", () => {
@@ -748,14 +857,20 @@ describe("Working shelf (beta)", () => {
 
       it("moves a group as one block, past another group and never into it", () => {
         expect(resolveSidebarDropTarget(grouped, "heading:G", "s1")).toBeNull();
-        expect(resolveSidebarDropTarget(grouped, "heading:G", "b")).toBeNull();
-        expect(resolveSidebarDropTarget(grouped, "g1", "heading:G")).toBeNull();
+        expect(resolveSidebarDropTarget(grouped, "heading:G", "b")?.activeOrder).toEqual([
+          "a",
+          "b",
+          "g1",
+          "g2",
+          "h1",
+          "c",
+        ]);
         const open = grouped.map((item, index) =>
-          index === 5 ? heading("H") : index === 6 ? member("h1", "H") : item,
+          index === 7 ? heading("H") : index === 8 ? member("h1", "H") : item,
         );
         expect(resolveSidebarDropTarget(open, "h1", "heading:H")).toMatchObject({ group: null });
         const target = resolveSidebarDropTarget(grouped, "heading:G", "heading:H")!;
-        expect(target.activeOrder).toEqual(["h1", "g1", "g2", "a", "b", "c"]);
+        expect(target.activeOrder).toEqual(["a", "b", "h1", "g1", "g2", "c"]);
         const assignments = planSidebarGroupMove({
           members: ["g1", "g2"],
           target,
@@ -763,7 +878,7 @@ describe("Working shelf (beta)", () => {
           reorderableKeys: writable,
         })!;
         const [first, second] = assignments.map(({ orderKey }) => orderKey);
-        expect("m" < first! && first! < second!).toBe(true);
+        expect("m" < first! && first! < second! && second! < "t").toBe(true);
         expect(
           planSidebarGroupMove({
             members: ["g1", "g2"],
@@ -859,18 +974,21 @@ describe("Working shelf (beta)", () => {
       it("keeps the first row as a bound when a drop lands on the marker above it", () => {
         const listed = [...grouped.slice(0, 2), marker("active-placeholder"), ...grouped.slice(2)];
         const top = sidebarMarkerId("active-placeholder");
-        const target = resolveSidebarDropTarget(listed, "heading:H", top)!;
-        expect(target.activeOrder).toEqual(["h1", "g1", "g2", "a", "b", "c"]);
-        expect(target.bounds).toEqual({ before: null, after: "g1" });
-        const [first] = planSidebarGroupMove({
-          members: ["h1"],
+        const target = resolveSidebarDropTarget(listed, "heading:G", top)!;
+        expect(target.activeOrder).toEqual(["g1", "g2", "a", "b", "h1", "c"]);
+        expect(target.bounds).toEqual({ before: null, after: "a" });
+        const [first, second] = planSidebarGroupMove({
+          members: ["g1", "g2"],
           target,
           keysById,
           reorderableKeys: writable,
         })!.map(({ orderKey }) => orderKey);
-        expect(first! < keysById.get("g1")!).toBe(true);
-        // An ungrouped thread stays below every group.
-        expect(resolveSidebarDropTarget(listed, "c", top)).toBeNull();
+        expect(first! < second! && second! < keysById.get("a")!).toBe(true);
+        // A single row uses the same bounds while the section lists a group.
+        expect(resolveSidebarDropTarget(listed, "c", top)!.bounds).toEqual({
+          before: null,
+          after: "a",
+        });
       });
     });
 
