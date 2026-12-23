@@ -48,7 +48,11 @@ import {
   THREAD_LIST_SETTLED_INITIAL_COUNT,
   THREAD_LIST_SETTLED_PAGE_COUNT,
 } from "@t3tools/client-runtime/state/thread-list";
-import { activeSortKeys, sortSettledThreads } from "@t3tools/client-runtime/state/thread-sort";
+import {
+  activeGroupSortKeys,
+  activeSortKeys,
+  sortSettledThreads,
+} from "@t3tools/client-runtime/state/thread-sort";
 import {
   pinnedThreadsByGroup,
   threadGroupPinTargets,
@@ -487,6 +491,7 @@ function deriveSidebarReorderKeys(input: {
     return {
       pinnedKeysById: EMPTY_ORDER_KEYS,
       activeKeysById: EMPTY_ORDER_KEYS,
+      groupKeys: undefined,
       reorderableKeys: EMPTY_REORDERABLE_KEYS,
     };
   }
@@ -496,11 +501,8 @@ function deriveSidebarReorderKeys(input: {
   const activeKeysById = new Map<string, string | null>(
     input.threads.map((thread) => [threadShellKey(thread), thread.activeOrderKey ?? null] as const),
   );
-  for (const [thread, key] of activeSortKeys(
-    input.activeThreads,
-    input.activeTimeOrdered ? inboxActiveOrder(input.inboxReturnAt) : undefined,
-    input.visibleThreads,
-  )) {
+  const order = input.activeTimeOrdered ? inboxActiveOrder(input.inboxReturnAt) : undefined;
+  for (const [thread, key] of activeSortKeys(input.activeThreads, order, input.visibleThreads)) {
     activeKeysById.set(threadShellKey(thread), key);
   }
   const reorderableKeys = new Set<string>();
@@ -510,7 +512,12 @@ function deriveSidebarReorderKeys(input: {
       reorderableKeys.add(key);
     }
   }
-  return { pinnedKeysById, activeKeysById, reorderableKeys };
+  return {
+    pinnedKeysById,
+    activeKeysById,
+    groupKeys: activeGroupSortKeys(input.activeThreads, order),
+    reorderableKeys,
+  };
 }
 
 function scrollSidebarToTop(content: HTMLElement | null) {
@@ -2706,7 +2713,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     connectedEnvironmentIds.map((environmentId) => ({ environmentId })),
     AuthOrchestrationOperateScope,
   );
-  const { pinnedKeysById, activeKeysById, reorderableKeys } = deriveSidebarReorderKeys({
+  const { pinnedKeysById, activeKeysById, groupKeys, reorderableKeys } = deriveSidebarReorderKeys({
     enabled: dragState !== null,
     threads: listedThreads,
     activeThreads,
@@ -2721,7 +2728,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const dragActivationY = dragState?.activationY;
   // What dropping the dragged row on `overId` does. Null when the drop changes nothing.
   const planDrop = (activeKey: string, overId: string) => {
-    const target = resolveSidebarDropTarget(sidebarListItems, activeKey, overId);
+    const target = resolveSidebarDropTarget(sidebarListItems, activeKey, overId, groupKeys);
     if (target === null) return null;
     const outline = groupOutlines.get(activeKey);
     if (outline) {

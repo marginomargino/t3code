@@ -116,6 +116,7 @@ export function inboxActiveOrder<T extends InboxThreadInput>(
   return {
     key: (thread) => inboxThreadSortKey(thread, observedReturnAt?.(thread)),
     arrangedKey: arrangedInboxKey,
+    groupFollowsActivity: true,
     originAt: inboxOriginAt,
   };
 }

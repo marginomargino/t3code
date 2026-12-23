@@ -504,6 +504,8 @@ export interface ActiveOrder<T> {
   readonly key: (thread: T) => string;
   /** The place a user gave this thread, or null when none still holds at `since`. */
   readonly arrangedKey: (thread: T, since: number) => string | null;
+  /** Place a group by its most recent listed member's key. */
+  readonly groupFollowsActivity?: boolean;
   /** When a group's first thread last returned, as seen when its group formed at `formedAt`. */
   readonly originAt?: (thread: T, formedAt: number) => number;
 }
@@ -514,10 +516,8 @@ const ACTIVE_ORDER: ActiveOrder<ActiveOrderRow> = {
 };
 
 /**
- * Sort keys for the Active section. A group sits at its first thread's place and does not follow
- * its members' runs, or move when a member joins. Drop and move planners read these keys so that
- * they match the listed order. `context` adds the visible threads of other sections, so a member
- * that settles or snoozes still holds the group's place.
+ * Thread keys for the Active section, including the order of members within each group.
+ * `context` keeps the member order stable when a thread settles or snoozes.
  */
 export function activeSortKeys<T extends ActiveOrderRow>(
   threads: readonly T[],
@@ -548,6 +548,22 @@ export function activeSortKeys<T extends ActiveOrderRow>(
   return result;
 }
 
+export function activeGroupSortKeys<T extends ActiveOrderRow>(
+  threads: readonly T[],
+  order?: ActiveOrder<T>,
+): ReadonlyMap<string, string> | undefined {
+  if (!order?.groupFollowsActivity) return undefined;
+  let keys: Map<string, string> | undefined;
+  for (const thread of threads) {
+    if (!thread.group) continue;
+    const key = order.key(thread);
+    keys ??= new Map();
+    const previous = keys.get(thread.group.id);
+    if (previous === undefined || key < previous) keys.set(thread.group.id, key);
+  }
+  return keys;
+}
+
 export function sortActiveThreadsByOrderKey<T extends ActiveOrderRow>(
   threads: readonly T[],
   order?: ActiveOrder<T>,
@@ -555,7 +571,21 @@ export function sortActiveThreadsByOrderKey<T extends ActiveOrderRow>(
 ): T[] {
   if (threads.length < 2) return [...threads];
   const keys = activeSortKeys(threads, order, context);
+  const groupKeys = activeGroupSortKeys(threads, order);
   return [...threads].sort((left, right) => {
+    if (groupKeys !== undefined) {
+      const leftGroup = left.group?.id;
+      const rightGroup = right.group?.id;
+      if (leftGroup !== rightGroup) {
+        const leftPlace = leftGroup === undefined ? keys.get(left)! : groupKeys.get(leftGroup)!;
+        const rightPlace = rightGroup === undefined ? keys.get(right)! : groupKeys.get(rightGroup)!;
+        if (leftPlace !== rightPlace) return leftPlace < rightPlace ? -1 : 1;
+        // Equal placement keys still have to keep each group together.
+        return leftGroup === undefined || (rightGroup !== undefined && leftGroup < rightGroup)
+          ? -1
+          : 1;
+      }
+    }
     const leftKey = keys.get(left)!;
     const rightKey = keys.get(right)!;
     return (
