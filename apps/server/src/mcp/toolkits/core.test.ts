@@ -2,6 +2,7 @@ import { assert, expect, it } from "@effect/vitest";
 import {
   CommandId,
   EnvironmentId,
+  EventId,
   GitRefName,
   MessageId,
   NodeId,
