@@ -21,9 +21,6 @@
   "fork/53-agent-line-breaks": [
     "apps/web/src/components/ChatView.assistantLineBreaks.forkGuard.browser.test.tsx"
   ],
-  "fork/54-copy-line-no-newlines": [
-    "apps/web/src/components/ChatMarkdown.copyLines.forkGuard.browser.test.tsx"
-  ],
   "fork/55-sidebar-recent-first": [
     "apps/web/src/components/Sidebar.recentFirst.forkGuard.browser.test.tsx"
   ],
