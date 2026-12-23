@@ -52,6 +52,7 @@ export interface UpdatesHarnessOptions {
   readonly wslBackend?: boolean;
   readonly metered?: boolean;
   readonly alwaysOn?: boolean;
+  readonly providesOwnFeed?: boolean;
 }
 
 export function makeHarness(options: UpdatesHarnessOptions = {}) {
@@ -84,6 +85,7 @@ export function makeHarness(options: UpdatesHarnessOptions = {}) {
   };
 
   const layerUpdater = Layer.succeed(ElectronUpdater.ElectronUpdater, {
+    providesOwnFeed: options.providesOwnFeed ?? false,
     setFeedURL: (options) =>
       Effect.sync(() => {
         feedUrls.push(options);
