@@ -1,12 +1,6 @@
 import { assert, it } from "@effect/vitest";
-import {
-  MessageId,
-  NodeId,
-  type OrchestrationV2ServerCommand,
-  RunId,
-  ThreadId,
-  TurnItemId,
-} from "@t3tools/contracts";
+import { MessageId, NodeId, RunId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2ServerCommand } from "@t3tools/contracts/orchestrationV2";
 import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
