@@ -4,6 +4,8 @@
 # <release-dir> and its parent must sit inside a colima mount: the build checkout lives beside it
 # and the VM reads the release through file://.
 set -euo pipefail
+# Docker Desktop takes over the active docker context when it starts; the release dir is a colima mount.
+export DOCKER_CONTEXT="${DOCKER_CONTEXT:-colima}"
 repo="$1" commit="$2" version="$3" release_dir="$4"
 checkout="$(dirname "$release_dir")/t3-linux-build"
 script_dir="$(cd "$(dirname "$0")" && pwd)"
