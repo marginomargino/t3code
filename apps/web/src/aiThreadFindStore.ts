@@ -1,4 +1,5 @@
-import type { EnvironmentId, OrchestrationFoundThread } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationFoundThread } from "@t3tools/contracts/threadSearch";
 import { create } from "zustand";
 
 export interface AiThreadFindState {

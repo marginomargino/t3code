@@ -1,11 +1,12 @@
+import { IsoDateTime, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   defaultInstanceIdForDriver,
-  IsoDateTime,
-  type OrchestrationFindThreadsByDescriptionInput,
-  type OrchestrationFindThreadsByDescriptionResult,
   ProviderDriverKind,
-  ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/providerInstance";
+import type {
+  OrchestrationFindThreadsByDescriptionInput,
+  OrchestrationFindThreadsByDescriptionResult,
+} from "@t3tools/contracts/threadSearch";
 import type { ThreadFindCandidate } from "@t3tools/provider-core/server/textGeneration";
 import { THREAD_FIND_MAX_MATCHES } from "@t3tools/provider-core/server/textGenerationPrompts";
 import * as DateTime from "effect/DateTime";
