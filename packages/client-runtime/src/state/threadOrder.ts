@@ -394,7 +394,7 @@ export function threadArrangementPreviewTops(input: {
       ? sortWorkingThreadsBySend(remaining)
       : input.workingShelfEnabled
         ? sortInboxThreadsByReturn(remaining, input.returnedAt, context)
-        : adjacentGroupMembers(sortActiveThreadsByOrderKey(remaining, undefined, context), true);
+        : adjacentGroupMembers(sortActiveThreadsByOrderKey(remaining, undefined, context));
   }
   sorted.forEach((thread, i) => tops.set(rowId(thread), activeTop + headerHeight + i * rowHeight));
   return tops;
