@@ -4,7 +4,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
-import type { PlatformError } from "effect/PlatformError";
+import type * as PlatformError from "effect/PlatformError";
 
 import * as ServerConfig from "../config.ts";
 import { forkParked } from "../serverActivation.ts";
@@ -17,11 +17,13 @@ export class ThreadStateDirectories extends Context.Service<
   ThreadStateDirectories,
   {
     /** Creates the thread's folder, readable by this OS user only, and returns its path. */
-    readonly ensure: (threadId: ThreadId) => Effect.Effect<string, PlatformError>;
+    readonly ensure: (threadId: ThreadId) => Effect.Effect<string, PlatformError.PlatformError>;
     /** Whether a tool stored something, or an earlier removal left files behind. */
-    readonly hasContent: (threadId: ThreadId) => Effect.Effect<boolean, PlatformError>;
-    readonly remove: (threadId: ThreadId) => Effect.Effect<void, PlatformError>;
-    readonly list: Effect.Effect<ReadonlyArray<ThreadId>, PlatformError>;
+    readonly hasContent: (
+      threadId: ThreadId,
+    ) => Effect.Effect<boolean, PlatformError.PlatformError>;
+    readonly remove: (threadId: ThreadId) => Effect.Effect<void, PlatformError.PlatformError>;
+    readonly list: Effect.Effect<ReadonlyArray<ThreadId>, PlatformError.PlatformError>;
   }
 >()("t3/orchestration-v2/ThreadStateDirectories") {}
 
