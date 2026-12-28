@@ -10,9 +10,18 @@ import {
   ThreadId,
 } from "@t3tools/contracts/baseSchemas";
 import type { OrchestrationV2DomainEvent } from "@t3tools/contracts/orchestrationV2";
-import { ProviderDriverKind, type ProviderInstanceConfig, ProviderInstanceId, ProviderInstanceMutation } from "@t3tools/contracts/providerInstance";
+import {
+  ProviderDriverKind,
+  type ProviderInstanceConfig,
+  ProviderInstanceId,
+  ProviderInstanceMutation,
+} from "@t3tools/contracts/providerInstance";
 import { SecretRequestError } from "@t3tools/contracts/secretRequest";
-import { DEFAULT_CLIENT_SETTINGS, DEFAULT_SERVER_SETTINGS, type ServerSettings, type ServerSettingsPatch } from "@t3tools/contracts/settings";
+import {
+  DEFAULT_CLIENT_SETTINGS,
+  DEFAULT_SERVER_SETTINGS,
+  type ServerSettings,
+} from "@t3tools/contracts/settings";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";

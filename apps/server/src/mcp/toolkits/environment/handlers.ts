@@ -10,7 +10,10 @@ import { AgentClientSettingsPatch } from "@t3tools/contracts/clientSettingsBridg
 import { isManagedSettingPath } from "@t3tools/contracts/managedPolicy";
 import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
 import type { ProviderInstanceMutation } from "@t3tools/contracts/providerInstance";
-import { ServerRemoveKeybindingInput, ServerUpsertKeybindingInput } from "@t3tools/contracts/server";
+import {
+  ServerRemoveKeybindingInput,
+  ServerUpsertKeybindingInput,
+} from "@t3tools/contracts/server";
 import { type ServerSettings, ServerSettingsPatch } from "@t3tools/contracts/settings";
 import { mcpServerStartsEagerly } from "@t3tools/shared/agentTools";
 import * as Effect from "effect/Effect";
