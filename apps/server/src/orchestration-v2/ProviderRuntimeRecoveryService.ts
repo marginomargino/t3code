@@ -867,7 +867,6 @@ export const make = Effect.gen(function* () {
       }
       runs = runs.filter((run) => !keptRuns.some((kept) => kept.id === run.id));
       const queuedInOrder = queuedRunsInDeliveryOrder({
-        thread: projection.thread,
         runs: queuedRuns,
         messages: fetchedMessages,
       });
