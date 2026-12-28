@@ -69,7 +69,7 @@ export function moveQueuedRun(
 }
 
 export function queuedRunsInDeliveryOrder(
-  projection: Pick<OrchestrationV2ThreadProjection, "thread" | "runs" | "messages">,
+  projection: Pick<OrchestrationV2ThreadProjection, "runs" | "messages">,
 ): ReadonlyArray<OrchestrationV2Run> {
   const queued = projection.runs.filter((run) => run.status === "queued");
   if (queued.length < 2) return queued;
