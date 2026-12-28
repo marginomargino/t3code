@@ -1,7 +1,7 @@
+import { linkOriginIsFenced } from "@t3tools/contracts/orchestrationV2";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
 import {
   AGENT_TERMINAL_ID_PREFIX,
-  linkOriginIsFenced,
-  OrchestratorMcpFailure,
   TERMINAL_MCP_READ_DEFAULT_LINES,
   type TerminalMcpReadInput,
   type TerminalMcpReadResult,
@@ -9,7 +9,7 @@ import {
   type TerminalMcpRunResult,
   type TerminalMcpStopResult,
   type TerminalMcpTarget,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/terminalMcp";
 import * as KeyedLock from "@t3tools/shared/KeyedLock";
 import { projectScriptRuntimeEnv } from "@t3tools/shared/projectScripts";
 import * as Context from "effect/Context";
