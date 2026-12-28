@@ -385,7 +385,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
               </div>
             </div>
 
-            {density === "full" && visible.usage ? <ThreadUsagePanel /> : null}
+            {density === "full" ? <ThreadUsagePanel /> : null}
 
             <Menu
               open={menuPosition !== null}
