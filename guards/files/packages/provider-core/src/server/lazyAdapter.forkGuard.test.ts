@@ -1,6 +1,6 @@
 // fork guard: fork/20-ai-thread-search
 import { assert, it } from "@effect/vitest";
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as Effect from "effect/Effect";
 
 import { makeLazyProviderTextGeneration } from "./lazyAdapter.ts";

@@ -2,10 +2,10 @@ import { createMemoryHistory } from "@tanstack/react-router";
 import { PrimaryConnectionTarget } from "@t3tools/client-runtime/connection";
 import {
   ORCHESTRATION_V2_WS_METHODS,
-  WsRpcGroup,
   type OrchestrationV2ThreadShell,
   type OrchestrationV2ShellStreamItem,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
+import { WsRpcGroup } from "@t3tools/contracts/rpc";
 import { DEFAULT_CLIENT_SETTINGS, type ClientSettings } from "@t3tools/contracts/settings";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";

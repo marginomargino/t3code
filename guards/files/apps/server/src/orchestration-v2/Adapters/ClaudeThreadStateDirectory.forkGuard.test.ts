@@ -1,6 +1,7 @@
 // fork guard: fork/69-thread-state-dir
 import { assert, it } from "@effect/vitest";
-import { ClaudeSettings, EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { ClaudeSettings } from "@t3tools/contracts/settings";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
 import * as AdapterHarness from "@t3tools/provider-testing/adapterHarness";

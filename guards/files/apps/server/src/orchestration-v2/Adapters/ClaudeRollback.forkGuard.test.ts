@@ -1,6 +1,7 @@
 // fork guard: fork/58-claude-rollback-empty-turn
 import { assert, it } from "@effect/vitest";
-import { CheckpointId, ClaudeSettings, ProviderTurnId } from "@t3tools/contracts";
+import { CheckpointId, ProviderTurnId } from "@t3tools/contracts/baseSchemas";
+import { ClaudeSettings } from "@t3tools/contracts/settings";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as AdapterHarness from "@t3tools/provider-testing/adapterHarness";
 import * as Effect from "effect/Effect";

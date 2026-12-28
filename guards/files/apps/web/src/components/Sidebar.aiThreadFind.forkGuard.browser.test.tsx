@@ -1,5 +1,5 @@
 // fork guard: fork/20-ai-thread-search
-import { ORCHESTRATION_V2_WS_METHODS } from "@t3tools/contracts";
+import { ORCHESTRATION_V2_WS_METHODS } from "@t3tools/contracts/orchestrationV2";
 import * as Effect from "effect/Effect";
 import { answerRpc } from "../../test/fakeEnvironment";
 import { expect, it } from "vite-plus/test";

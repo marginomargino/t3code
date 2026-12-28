@@ -1,11 +1,8 @@
 // fork guard: fork/69-thread-state-dir
 import { assert, it } from "@effect/vitest";
-import {
-  EnvironmentId,
-  MUSE_DEFAULT_MODEL,
-  ProviderInstanceId,
-  ThreadId,
-} from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { MUSE_DEFAULT_MODEL } from "@t3tools/contracts/model";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
 import * as Effect from "effect/Effect";
 
