@@ -2112,11 +2112,9 @@ export const t3Default = (
         status: queued ? "queued" : "running",
         ...(queued && asking !== undefined
           ? {
-              note: orchestratorMcpQueuedBehindQuestion(
-                valueText(input.threadId),
-                "run-2",
-                [asking.requestId],
-              ),
+              note: orchestratorMcpQueuedBehindQuestion(valueText(input.threadId), "run-2", [
+                asking.requestId,
+              ]),
             }
           : {}),
         delivery: queued ? "queued" : input.mode === "restart" ? "restarted" : "steered",
