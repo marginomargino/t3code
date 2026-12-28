@@ -7276,6 +7276,7 @@ function claudeProposedPlan(input: unknown): string | null {
 }
 
 export interface ClaudeAdapterOptions {
+  readonly enableArtifactsByDefault?: boolean;
   readonly instanceId: ProviderInstanceId;
   readonly settings: ClaudeSettings;
   readonly modelCatalog?: Effect.Effect<ClaudeModelCatalog>;
@@ -17576,6 +17577,18 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
               : claudeSdkLaunchArgSettings(launchArgSettings),
             mcpOverrides.sdkSettings,
           );
+          // Apply the conversation default after delegated-task policy and explicit overrides.
+          const queryEnvironment = claudeQueryEnvironment(
+            {
+              ...adapterOptions.environment,
+              ...ProviderAdapter.runtimePolicyEnvironment(turnInput.runtimePolicy),
+            },
+            turnInput.appThread,
+            turnInput.appThread.lineage.relationshipToParent === "subagent"
+              ? yield* resolveSubagentPromptCacheTtl(turnInput.runtimePolicy.cwd)
+              : undefined,
+            shouldResume,
+          );
           const queryOptions = makeClaudeQueryOptions({
             agentFeedback: turnInput.agentFeedback ?? "off",
             modelSelection: turnInput.modelSelection,
@@ -17592,17 +17605,13 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             settings: adapterOptions.settings,
             promptSuggestions,
             ...(sdkSettings === undefined ? {} : { sdkSettings }),
-            environment: claudeQueryEnvironment(
-              {
-                ...adapterOptions.environment,
-                ...ProviderAdapter.runtimePolicyEnvironment(turnInput.runtimePolicy),
-              },
-              turnInput.appThread,
-              turnInput.appThread.lineage.relationshipToParent === "subagent"
-                ? yield* resolveSubagentPromptCacheTtl(turnInput.runtimePolicy.cwd)
-                : undefined,
-              shouldResume,
-            ),
+            environment:
+              adapterOptions.enableArtifactsByDefault &&
+              !Object.keys(queryEnvironment).some(
+                (name) => name.toUpperCase() === "CLAUDE_CODE_ARTIFACT",
+              )
+                ? { ...queryEnvironment, CLAUDE_CODE_ARTIFACT: "1" }
+                : queryEnvironment,
             tools: queryPolicy.tools ?? CLAUDE_CODE_PRESET_TOOLS,
             ...(mcpOverrides.allowedTools === undefined
               ? {}
@@ -20647,9 +20656,8 @@ export const createClaudeAdapter = Effect.fn("ClaudeAdapterDriver.create")(
     return yield* makeClaudeAdapter({
       instanceId,
       settings: { ...config, enabled, binaryPath },
-      // Claude Code leaves its Artifact tools out of SDK sessions unless this is set, while a
-      // terminal session has them. An explicit value on the instance, including 0, still wins.
-      environment: { CLAUDE_CODE_ARTIFACT: "1", ...claudeEnvironment },
+      environment: claudeEnvironment,
+      enableArtifactsByDefault: true,
       attachmentsDir: serverConfig.attachmentsDir,
       fileSystem,
       path,
