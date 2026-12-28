@@ -6,7 +6,11 @@ import type {
 } from "@t3tools/contracts/orchestrationV2";
 import type { ThreadTokenUsageSnapshot } from "@t3tools/contracts/providerRuntime";
 import type { ServerProvider } from "@t3tools/contracts/server";
-import { compactsOnReturn, resolveIdleCompaction, type ServerSettings } from "@t3tools/contracts/settings";
+import {
+  compactsOnReturn,
+  resolveIdleCompaction,
+  type ServerSettings,
+} from "@t3tools/contracts/settings";
 import {
   CLAUDE_RESUME_COMPACTION_NEVER_ANSWER,
   isClaudeResumeCompactionQuestion,
