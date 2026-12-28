@@ -46,7 +46,7 @@ export function ThreadUsagePanel() {
 
   return (
     <ThreadDetailsSection
-      headingId="thread-details-usage-heading"
+      headingId="thread-details-provider-usage-heading"
       title={gt`Usage`}
       data-thread-details-usage
       actions={
