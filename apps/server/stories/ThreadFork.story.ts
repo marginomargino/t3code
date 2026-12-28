@@ -1,5 +1,6 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Provider, Story, Thread } from "../testkit/story/Story.ts";
+import type { RunId } from "@t3tools/contracts/baseSchemas";
 import type { OrchestrationV2Checkpoint } from "@t3tools/contracts/orchestrationV2";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as Effect from "effect/Effect";
@@ -35,6 +36,32 @@ describe("Spec: Thread Fork, Side Chats & Merge Back", () => {
       );
     },
   );
+
+  it.effect("forks from the last finished turn after cancelling a queued follow-up", () => {
+    const parent = Thread.ref("finished-fork-parent");
+    const child = Thread.ref("finished-fork-child");
+    let sourceRunId: RunId | undefined;
+    return story(
+      Story.runningTurn(parent, "initial exploration"),
+      Story.emit(Provider.turnCompleted(parent)),
+      Story.when(Thread.send(parent, "continue exploring")),
+      Story.turnStarts(parent, "continue exploring"),
+      Story.when(Thread.queue(parent, "never start this"), Thread.cancelQueued(parent)),
+      Story.emit(Provider.turnFailed(parent, { message: "provider disconnected" })),
+      Story.runs(parent, ["completed", "failed", "cancelled"]),
+      Story.projection(parent, (p) => {
+        sourceRunId = p.runs.find((run) => run.status === "failed")?.id;
+        assert.isDefined(sourceRunId);
+      }),
+      Story.when(Thread.fork(parent, child)),
+      Story.projection(child, (p) => {
+        assert.deepInclude(p.contextTransfers[0]?.sourcePoint, {
+          threadId: parent,
+          runId: sourceRunId,
+        });
+      }),
+    );
+  });
 
   it.effect(
     "continues a portable fork with source history when the provider cannot fork natively",

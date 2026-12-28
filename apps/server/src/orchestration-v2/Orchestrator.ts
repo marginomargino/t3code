@@ -1722,13 +1722,17 @@ function latestStartedRun(runs: ReadonlyArray<OrchestrationV2Run>): Orchestratio
     );
 }
 
-// The newest finished turn, so a thread can be forked while its next turn runs or after a stop.
 function latestStableRun(
   projection: Pick<OrchestrationV2ThreadProjection, "runs">,
+  requireCheckpoint = false,
 ): OrchestrationV2Run | null {
   return (
     projection.runs
-      .filter((run) => isForkableSourceRunStatus(run.status) && !cancelledBeforeStart(run))
+      .filter((run) =>
+        requireCheckpoint
+          ? run.status === "completed" && run.checkpointId !== null
+          : isForkableSourceRunStatus(run.status) && !cancelledBeforeStart(run),
+      )
       .toSorted((left, right) => right.ordinal - left.ordinal)[0] ?? null
   );
 }
@@ -7933,7 +7937,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           "attempts",
         ],
         {
-          forkSource: { point: command.sourcePoint },
+          forkSource: {
+            point: command.sourcePoint,
+            ...(command.sideChat === true ? {} : { latestFinished: true }),
+          },
           ...(command.sourcePoint.type === "checkpoint"
             ? { checkpointIds: [command.sourcePoint.checkpointId] }
             : forkWorktree === undefined
@@ -7953,7 +7960,11 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       );
     // Read under the source's lock; validate the modes copied here, not an earlier read.
     yield* refuseAboveDispatchModeLimit(command, command.sourceThreadId, sourceProjection.thread);
-    const sourceRun = runForSourcePoint(sourceProjection, command.sourcePoint);
+    // The side-chat read also returns the latest executed run for workspace readiness.
+    const sourceRun =
+      command.sideChat === true && command.sourcePoint.type === "latest_stable"
+        ? latestStableRun(sourceProjection, true)
+        : runForSourcePoint(sourceProjection, command.sourcePoint);
     const sourceDeleted = sourceProjection.thread.deletedAt !== null;
     // A live fork still shows its deleted source's responses, so they can be forked from there.
     if (
