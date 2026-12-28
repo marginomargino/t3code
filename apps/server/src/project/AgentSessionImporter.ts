@@ -789,7 +789,11 @@ const make = Effect.gen(function* () {
           : new AgentSessionScanError({ operation: "import-session", cause }),
       ),
     );
-    if (imported === "thread-owned" || imported === "thread-deleting" || imported === "thread-diverged") {
+    if (
+      imported === "thread-owned" ||
+      imported === "thread-deleting" ||
+      imported === "thread-diverged"
+    ) {
       return yield* new ClaudeSessionInUseError({ sessionId: input.sessionId });
     }
     return { threadId, projectId: project.value.id } satisfies ClaudeSessionImportResult;

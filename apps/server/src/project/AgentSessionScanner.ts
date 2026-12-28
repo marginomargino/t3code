@@ -3066,7 +3066,7 @@ export const make = Effect.gen(function* () {
       seen.add(summary.sessionId);
       matches.push({
         ...summary,
-        cwd: expandHomePath(transcript.cwd.trim(), homeDir),
+        cwd: expandHomePath(transcript.cwd, homeDir),
         filePath: transcript.filePath,
         providerInstanceId: transcript.providerInstanceId,
         mtimeMs: transcript.mtimeMs ?? 0,
@@ -3085,7 +3085,7 @@ export const make = Effect.gen(function* () {
     const snapshot = yield* readTranscript(match.filePath, identity, "claudeAgent", {
       bytesRemaining: MAX_IMPORT_BYTES,
     }).pipe(importReadLock.withPermits(1));
-    if (snapshot === null) return null;
+    if (snapshot === "limit" || snapshot === null) return null;
     const thread = parseAgentSessionRecords(
       {
         source: "claudeAgent",

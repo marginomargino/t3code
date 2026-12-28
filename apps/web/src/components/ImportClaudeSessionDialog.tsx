@@ -5,9 +5,10 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import type { ClaudeSessionCandidate, EnvironmentId } from "@t3tools/contracts";
+import type { ClaudeSessionCandidate } from "@t3tools/contracts/agentSessions";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type * as Cause from "effect/Cause";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import { formatRelativeTimeLabel } from "@t3tools/client-runtime/relative-time";
 import { T, useGT, useMessages } from "gt-react";
 import { useRef, useState } from "react";
