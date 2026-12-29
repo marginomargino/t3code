@@ -34,9 +34,6 @@
   "fork/58-claude-rollback-empty-turn": [
     "apps/server/src/orchestration-v2/Adapters/ClaudeRollback.forkGuard.test.ts"
   ],
-  "fork/59-plan-mode": [
-    "apps/web/src/components/chat/ChatComposer.planMode.forkGuard.browser.test.tsx"
-  ],
   "fork/60-usage-limits": [
     "apps/web/src/components/chat/ThreadDetailsCard.usageLimits.forkGuard.browser.test.tsx"
   ],
