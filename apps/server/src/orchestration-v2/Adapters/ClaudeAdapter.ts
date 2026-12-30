@@ -182,6 +182,7 @@ import type { ProviderRuntimeModeLimitReason } from "@t3tools/contracts/server";
 import {
   type AgentFeedbackMode,
   ClaudeSettings,
+  compactsOnReturn,
   resolveIdleCompaction,
 } from "@t3tools/contracts/settings";
 
@@ -16974,7 +16975,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                     Effect.orElseSucceed(() => adapterOptions.settings.idleCompaction),
                   )
                 : adapterOptions.settings.idleCompaction;
-              if (idleCompaction === "off") {
+              if (!compactsOnReturn(idleCompaction)) {
                 return { behavior: "completed" as const, result: "continue" as const };
               }
               const ageMinutes =
