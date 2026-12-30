@@ -5070,8 +5070,19 @@ function claudeTaskTypeFromSdkMessage(message: SDKMessage): string | null {
   return typeof taskType === "string" ? taskType : null;
 }
 
+// Live-update watchers (Artifact publish auto-arms one) are not activity: the CLI stops and re-arms
+// them on its own, so they get no item, roster entry, or wake.
+const CLAUDE_WATCHER_TASK_TYPE = "monitor_ws";
+
+function isClaudeWatcherTask(message: SDKMessage): boolean {
+  return claudeTaskTypeFromSdkMessage(message) === CLAUDE_WATCHER_TASK_TYPE;
+}
+
 function isClaudeNonSubagentTask(message: SDKMessage): boolean {
-  return isClaudeOpaqueBackgroundTaskType(claudeTaskTypeFromSdkMessage(message));
+  return (
+    isClaudeWatcherTask(message) ||
+    isClaudeOpaqueBackgroundTaskType(claudeTaskTypeFromSdkMessage(message))
+  );
 }
 
 // A `context: fork` skill's task_started names no tool call; its frames use this parent id instead.
@@ -7301,6 +7312,7 @@ function claudeProposedPlan(input: unknown): string | null {
 }
 
 export interface ClaudeAdapterOptions {
+  readonly enableArtifactsByDefault?: boolean;
   readonly instanceId: ProviderInstanceId;
   readonly settings: ClaudeSettings;
   readonly modelCatalog?: Effect.Effect<ClaudeModelCatalog>;
@@ -13849,7 +13861,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                 return updated;
               });
             }
-            if (message.is_backgrounded === false) {
+            if (isClaudeWatcherTask(message) || message.is_backgrounded === false) {
               return false;
             }
             yield* upsertPendingBackgroundTask(input.nativeThreadId, {
@@ -17613,6 +17625,21 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
               : claudeSdkLaunchArgSettings(launchArgSettings),
             mcpOverrides.sdkSettings,
           );
+          // Apply the conversation default after delegated-task policy and explicit overrides.
+          const queryEnvironment = claudeQueryEnvironment(
+            {
+              ...adapterOptions.environment,
+              ...ProviderAdapter.runtimePolicyEnvironment(turnInput.runtimePolicy),
+              ...(mcpSession?.threadStateDirectory === undefined
+                ? {}
+                : { [McpProviderSession.THREAD_STATE_DIR_ENV]: mcpSession.threadStateDirectory }),
+            },
+            turnInput.appThread,
+            turnInput.appThread.lineage.relationshipToParent === "subagent"
+              ? yield* resolveSubagentPromptCacheTtl(turnInput.runtimePolicy.cwd)
+              : undefined,
+            shouldResume,
+          );
           const queryOptions = makeClaudeQueryOptions({
             agentFeedback: turnInput.agentFeedback ?? "off",
             modelSelection: turnInput.modelSelection,
@@ -17629,20 +17656,13 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             settings: adapterOptions.settings,
             promptSuggestions,
             ...(sdkSettings === undefined ? {} : { sdkSettings }),
-            environment: claudeQueryEnvironment(
-              {
-                ...adapterOptions.environment,
-                ...ProviderAdapter.runtimePolicyEnvironment(turnInput.runtimePolicy),
-                ...(mcpSession?.threadStateDirectory === undefined
-                  ? {}
-                  : { [McpProviderSession.THREAD_STATE_DIR_ENV]: mcpSession.threadStateDirectory }),
-              },
-              turnInput.appThread,
-              turnInput.appThread.lineage.relationshipToParent === "subagent"
-                ? yield* resolveSubagentPromptCacheTtl(turnInput.runtimePolicy.cwd)
-                : undefined,
-              shouldResume,
-            ),
+            environment:
+              adapterOptions.enableArtifactsByDefault &&
+              !Object.keys(queryEnvironment).some(
+                (name) => name.toUpperCase() === "CLAUDE_CODE_ARTIFACT",
+              )
+                ? { ...queryEnvironment, CLAUDE_CODE_ARTIFACT: "1" }
+                : queryEnvironment,
             tools: queryPolicy.tools ?? CLAUDE_CODE_PRESET_TOOLS,
             ...(mcpOverrides.allowedTools === undefined
               ? {}
@@ -20708,6 +20728,7 @@ export const createClaudeAdapter = Effect.fn("ClaudeAdapterDriver.create")(
       instanceId,
       settings: { ...config, enabled, binaryPath },
       environment: claudeEnvironment,
+      enableArtifactsByDefault: true,
       attachmentsDir: serverConfig.attachmentsDir,
       fileSystem,
       path,
