@@ -465,6 +465,7 @@ const makeProviderAdapter = Effect.fnUntraced(function* (
     readonly backgroundTasksEndWithProcess?: boolean;
     readonly canResumeAfterRestart?: boolean;
     readonly runtimeIdleTimeoutMs?: number;
+    readonly viewedIdleTimeoutMs?: number;
     readonly hangSessionScopeClose?: boolean;
     readonly startTurn?: Effect.Effect<void, ProviderAdapter.ProviderAdapterProtocolError>;
     readonly feedbackModes?: Array<string | undefined>;
@@ -510,7 +511,10 @@ const makeProviderAdapter = Effect.fnUntraced(function* (
   return ProviderAdapter.ProviderAdapter.of({
     instanceId: ProviderInstanceId.make("codex"),
     driver: CODEX_DRIVER,
-    viewedIdlePolicy: codexViewedIdlePolicy,
+    viewedIdlePolicy: () => {
+      const policy = codexViewedIdlePolicy();
+      return { ...policy, timeoutMs: options.viewedIdleTimeoutMs ?? policy.timeoutMs };
+    },
     requiresInstallationWhileRunning: true,
     getCapabilities: () => Effect.succeed(options.capabilities ?? CodexCapabilities),
     planSelectionTransition: () => Effect.succeed({ type: "apply_on_next_turn" }),
@@ -726,6 +730,7 @@ function layerTest(input: {
   readonly backgroundTasksEndWithProcess?: boolean;
   readonly canResumeAfterRestart?: boolean;
   readonly runtimeIdleTimeoutMs?: number;
+  readonly viewedIdleTimeoutMs?: number;
   readonly hangSessionScopeClose?: boolean;
   readonly startTurn?: Effect.Effect<void, ProviderAdapter.ProviderAdapterProtocolError>;
   readonly feedbackModes?: Array<string | undefined>;
@@ -795,6 +800,9 @@ function layerTest(input: {
       ...(input.canResumeAfterRestart === undefined
         ? {}
         : { canResumeAfterRestart: input.canResumeAfterRestart }),
+      ...(input.viewedIdleTimeoutMs === undefined
+        ? {}
+        : { viewedIdleTimeoutMs: input.viewedIdleTimeoutMs }),
       ...(input.runtimeIdleTimeoutMs === undefined
         ? {}
         : { runtimeIdleTimeoutMs: input.runtimeIdleTimeoutMs }),
@@ -1465,6 +1473,7 @@ it.effect(
         Effect.provide(
           layerTest({
             state,
+            idleTimeoutMs: 60_000,
             hasPendingBackgroundWork: Ref.get(backgroundWork),
             installationGateLayer: Layer.succeed(
               ProviderInstallationGate.ProviderInstallationGate,
@@ -2039,14 +2048,14 @@ it.effect.each([
 );
 
 it.effect.each([
-  { resume: "native resume", supportsNativeResume: true, minutes: 2 },
-  { resume: "native resume and a viewer", supportsNativeResume: true, viewed: true, minutes: 8 },
+  { resume: "native resume", supportsNativeResume: true, viewed: false, minutes: 30 },
+  { resume: "native resume and a viewer", supportsNativeResume: true, viewed: true, minutes: 36 },
   {
     resume: "native resume, its own process and a viewer",
     supportsNativeResume: true,
     shared: false,
     viewed: true,
-    minutes: 8,
+    minutes: 36,
   },
   { resume: "no native resume", supportsNativeResume: false, minutes: 30 },
   {
@@ -2134,6 +2143,7 @@ it.effect.each([
             capabilities,
             ...(canResumeAfterRestart === undefined ? {} : { canResumeAfterRestart }),
             ...(runtimeIdleTimeoutMs === undefined ? {} : { runtimeIdleTimeoutMs }),
+            ...(viewed ? { viewedIdleTimeoutMs: 36 * 60_000 } : {}),
           }),
         ),
       );
@@ -2180,6 +2190,7 @@ it.effect("only the native thread that started a server stays loaded", () =>
       Effect.provide(
         layerTest({
           state,
+          idleTimeoutMs: 2 * 60_000,
           runtime: { listenerLoadId: (thread) => thread.nativeThreadRef?.nativeId ?? undefined },
           portDiscoveryLayer: PortScanner.layerTestWith({
             hasAgentServerForThreads: (threads, scope) =>
@@ -2251,6 +2262,7 @@ it.effect.each(["completed", "stalled"] as const)(
           layerTest({
             state,
             capabilities: ExclusiveCapabilities,
+            idleTimeoutMs: 2 * 60_000,
             maxIdlePinMs: 4 * 60_000,
             prepareCompaction: () =>
               Deferred.succeed(started, undefined).pipe(
@@ -3138,7 +3150,7 @@ it.effect.each([
         assert.deepEqual((yield* Ref.get(state)).unloadedNativeThreadIds, ["native-thread"]);
 
         yield* manager.detach({ providerSessionId, threadId: secondThreadId });
-        yield* TestClock.adjust("2 minutes");
+        yield* TestClock.adjust("30 minutes");
         assert.equal((yield* Ref.get(state)).closeCount, 1);
       });
 
