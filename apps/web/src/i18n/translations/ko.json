@@ -12526,5 +12526,10 @@
   "b6a3887f9f88accc": ["혼합 · 연결됨 ", ["count"], " / ", ["total"]],
   "48f84d1e9a268072": ["혼합 · 로그인됨 ", ["count"], " / ", ["total"]],
   "e093287cf174e3bb": "변경 권한 없음",
-  "2b2a670d42a82cb0": "꺼짐"
+  "2b2a670d42a82cb0": "꺼짐",
+  "aa130182715b4eed": [["provider"], " ", ["window"], ": ", ["percent"], "% left, resets in ", ["duration"]],
+  "798a33ac5ff997f3": [["provider"], " ", ["window"], ": ", ["percent"], "% left"],
+  "8255451194795cb6": "사용량 열기",
+  "c98d609b6b792cae": "Week",
+  "70626b45a7dfa95e": "Month"
 }

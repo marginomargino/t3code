@@ -13292,5 +13292,10 @@
   "b6a3887f9f88accc": ["Mixto · conectado en ", ["count"], " de ", ["total"]],
   "48f84d1e9a268072": ["Mixto · sesión iniciada en ", ["count"], " de ", ["total"]],
   "e093287cf174e3bb": "Sin permiso para cambiarlo",
-  "2b2a670d42a82cb0": "Desactivado"
+  "2b2a670d42a82cb0": "Desactivado",
+  "aa130182715b4eed": [["provider"], " ", ["window"], ": ", ["percent"], "% left, resets in ", ["duration"]],
+  "798a33ac5ff997f3": [["provider"], " ", ["window"], ": ", ["percent"], "% left"],
+  "8255451194795cb6": "Abrir uso",
+  "c98d609b6b792cae": "Week",
+  "70626b45a7dfa95e": "Month"
 }

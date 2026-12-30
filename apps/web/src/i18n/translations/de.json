@@ -13540,5 +13540,10 @@
   "b6a3887f9f88accc": ["Gemischt · verbunden auf ", ["count"], " von ", ["total"]],
   "48f84d1e9a268072": ["Gemischt · angemeldet auf ", ["count"], " von ", ["total"]],
   "e093287cf174e3bb": "Keine Berechtigung zum Ändern",
-  "2b2a670d42a82cb0": "Ausgeschaltet"
+  "2b2a670d42a82cb0": "Ausgeschaltet",
+  "aa130182715b4eed": [["provider"], " ", ["window"], ": ", ["percent"], "% left, resets in ", ["duration"]],
+  "798a33ac5ff997f3": [["provider"], " ", ["window"], ": ", ["percent"], "% left"],
+  "8255451194795cb6": "Nutzung öffnen",
+  "c98d609b6b792cae": "Week",
+  "70626b45a7dfa95e": "Month"
 }
