@@ -76,19 +76,27 @@ export function queuedRunsInDeliveryOrder(
 
   const queuedIds = new Set(queued.map((run) => run.userMessageId));
   const laneByMessageId = new Map<MessageId, (typeof LANES)[number]>();
+  // A steer waiting for steered shell commands goes first: it was meant for the running turn.
+  const steeredMessageIds = new Set<MessageId>();
   for (const message of projection.messages) {
-    if (queuedIds.has(message.id)) laneByMessageId.set(message.id, queueLane(message));
+    if (!queuedIds.has(message.id)) continue;
+    laneByMessageId.set(message.id, queueLane(message));
+    if (message.shellSteer === true) steeredMessageIds.add(message.id);
   }
   queued.sort(byQueuePosition);
   const laneOf = (run: OrchestrationV2Run) => laneByMessageId.get(run.userMessageId) ?? "message";
-  if (queued.every((run) => laneOf(run) === "message")) return queued;
+  if (steeredMessageIds.size === 0 && queued.every((run) => laneOf(run) === "message")) {
+    return queued;
+  }
+  const steers = queued.filter((run) => steeredMessageIds.has(run.userMessageId));
+  const rest = queued.filter((run) => !steeredMessageIds.has(run.userMessageId));
   const lanes = LANES.map((lane) => ({
-    runs: queued.filter((run) => laneOf(run) === lane),
+    runs: rest.filter((run) => laneOf(run) === lane),
     index: 0,
   }));
   // Each lane keeps its queue order and the lanes interleave by request time, so no kind can
   // hold another back while more of it keeps arriving.
-  const ordered: Array<OrchestrationV2Run> = [];
+  const ordered: Array<OrchestrationV2Run> = [...steers];
   for (;;) {
     let next:
       | { readonly lane: (typeof lanes)[number]; readonly run: OrchestrationV2Run }

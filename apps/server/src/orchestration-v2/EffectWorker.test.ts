@@ -1,3 +1,4 @@
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import {
   CheckpointId,
@@ -27,6 +28,7 @@ import * as Ref from "effect/Ref";
 import * as SqlError from "effect/sql/SqlError";
 import * as TestClock from "effect/testing/TestClock";
 
+import * as ServerConfig from "../config.ts";
 import * as McpAppModelContext from "../mcpApps/McpAppModelContext.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.ts";
@@ -90,6 +92,11 @@ function makeExecutorLayer(input: {
     ).pipe(
       Layer.provide(ProviderTurnControlService.layer),
       Layer.provide(McpAppModelContext.layer.pipe(Layer.provide(layerDatabase))),
+      Layer.provide(
+        ServerConfig.layerTest(process.cwd(), { prefix: "t3-effect-worker-" }).pipe(
+          Layer.provide(NodeServices.layer),
+        ),
+      ),
       Layer.provide(baseRuntime),
     ),
     Layer.succeed(
@@ -116,6 +123,12 @@ function makeExecutorLayer(input: {
   );
   return Layer.fresh(EffectWorker.layerExecutor).pipe(
     Layer.provide(Layer.merge(baseRuntime, overrides)),
+    // The `! cmd` executor reads its log and workspace paths from the server config.
+    Layer.provide(
+      ServerConfig.layerTest(process.cwd(), { prefix: "t3-effect-worker-" }).pipe(
+        Layer.provide(NodeServices.layer),
+      ),
+    ),
   );
 }
 
