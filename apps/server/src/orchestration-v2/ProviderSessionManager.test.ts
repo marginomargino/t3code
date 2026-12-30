@@ -2190,6 +2190,7 @@ it.effect("only the native thread that started a server stays loaded", () =>
       Effect.provide(
         layerTest({
           state,
+          idleTimeoutMs: 2 * 60_000,
           runtime: { listenerLoadId: (thread) => thread.nativeThreadRef?.nativeId ?? undefined },
           portDiscoveryLayer: PortScanner.layerTestWith({
             hasAgentServerForThreads: (threads, scope) =>
