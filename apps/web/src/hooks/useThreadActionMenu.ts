@@ -28,6 +28,8 @@ import {
   canMarkLatestRunUnread,
   isThreadTriageAction,
   threadActionRequiresOperate,
+  providerForksWhileRunning,
+  threadHasRun,
   type ThreadActionMenuId,
   type ThreadActionMenuState,
 } from "../components/threadActionMenu.logic";
@@ -50,7 +52,7 @@ import {
   readProjects,
   readThreadShell,
 } from "../state/entities";
-import { usePrimaryEnvironmentId } from "../state/environments";
+import { useEnvironmentProviders, usePrimaryEnvironmentId } from "../state/environments";
 import { readLocalApi } from "../localApi";
 import { settleAndAdvance, snoozeAndAdvance } from "../settleAndAdvance";
 import { configuredHostedAppUrl } from "../hostedPairing";
@@ -63,6 +65,7 @@ import { buildPhysicalToLogicalProjectKeyMap } from "../sidebarProjectGrouping";
 import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { useCopyToClipboard } from "./useCopyToClipboard";
+import { useForkThread } from "./useForkThread";
 import { type NewThreadHandler, useNewThreadHandler } from "./useHandleNewThread";
 import { useClientSettings } from "./useSettings";
 import { canTurnThreadIntoProject, useThreadActions } from "./useThreadActions";
@@ -130,6 +133,7 @@ export function useThreadActionMenu(input: {
     reportFailure: false,
   });
   const handleNewThread = useNewThreadHandler();
+  const forkThread = useForkThread();
   const confirmThreadDelete = useClientSettings((s) => s.confirmThreadDelete);
   const confirmThreadArchive = useClientSettings((s) => s.confirmThreadArchive);
   const timestampFormat = useClientSettings((s) => s.timestampFormat);
@@ -149,6 +153,7 @@ export function useThreadActionMenu(input: {
     onError: (error) => failureToast(m(msg("Failed to copy thread ID")), error, m),
   });
 
+  const providersByEnvironment = useEnvironmentProviders();
   /** The thread's menu as of now, and a runner for its actions. Null until the thread loads. */
   const readMenu = (shortcutLabel?: ThreadActionMenuState["shortcutLabel"]) => {
     if (threadRef === null) return null;
@@ -187,6 +192,11 @@ export function useThreadActionMenu(input: {
         isRegeneratingTitle,
         isRunning: !threadRuntimeCanArchive(thread.runtime),
         hasCompletedRun: canMarkLatestRunUnread(thread.latestRun, thread.source),
+        hasRun: threadHasRun(thread),
+        forksWhileRunning: providerForksWhileRunning(
+          providersByEnvironment.get(threadRef.environmentId),
+          thread.providerInstanceId,
+        ),
         supports,
         snoozePresets,
         canShareWithGuest,
@@ -323,6 +333,15 @@ export function useThreadActionMenu(input: {
         case "rename":
           onStartRename?.();
           return;
+        case "fork": {
+          const error = await forkThread({
+            environmentId: threadRef.environmentId,
+            sourceThreadId: thread.id,
+            sourceTitle: thread.title,
+          });
+          if (error !== null) failureToast(m(msg("Failed to fork thread")), new Error(error), m);
+          return;
+        }
         case "regenerate-title": {
           if (isRegeneratingTitle) return;
           const toast = titleRegenerationToast(

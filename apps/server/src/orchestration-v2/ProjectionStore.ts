@@ -720,6 +720,7 @@ export interface ProjectionRecordFilter {
    */
   readonly forkSource?: {
     readonly point: OrchestrationV2ThreadForkSourcePoint;
+    readonly latestFinished?: true;
     /**
      * Also the later runs with their attempts, and the provider thread's turns from the one before
      * the source turn on, without rolled-back ones. An adapter may fork from that earlier turn.
@@ -5505,7 +5506,10 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
     };
 
     /** The unary + keeps SQLite on the ordinal index, which stops at the first match. */
-    const forkSourceRunId = (threadId: ThreadId, point: OrchestrationV2ThreadForkSourcePoint) => {
+    const forkSourceRunId = (
+      threadId: ThreadId,
+      { point, latestFinished }: NonNullable<ProjectionRecordFilter["forkSource"]>,
+    ) => {
       switch (point.type) {
         case "run":
           return sql`SELECT run_id FROM orchestration_v2_projection_runs
@@ -5515,8 +5519,18 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
             WHERE checkpoint_id = ${point.checkpointId} AND +thread_id = ${threadId}`;
         case "latest_stable":
           return sql`SELECT run_id FROM orchestration_v2_projection_runs
-            WHERE thread_id = ${threadId} AND +status = 'completed'
-              AND json_extract(payload_json, '$.checkpointId') IS NOT NULL
+            WHERE thread_id = ${threadId}
+              ${
+                latestFinished
+                  ? sql`AND +status IN ('completed', 'waiting', 'failed', 'interrupted', 'cancelled')
+                    AND NOT (
+                      +status = 'cancelled'
+                      AND json_extract(payload_json, '$.startedAt') IS NULL
+                      AND json_extract(payload_json, '$.restartContinuationOfRunId') IS NULL
+                    )`
+                  : sql`AND +status = 'completed'
+                    AND json_extract(payload_json, '$.checkpointId') IS NOT NULL`
+              }
             ORDER BY ordinal DESC LIMIT 1`;
       }
     };
@@ -5903,7 +5917,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
           SELECT payload_json, updated_at${
             filter?.forkSource === undefined
               ? sql``
-              : sql`, (${forkSourceRunId(threadId, filter.forkSource.point)}) AS fork_source_run_id`
+              : sql`, (${forkSourceRunId(threadId, filter.forkSource)}) AS fork_source_run_id`
           }
           FROM orchestration_v2_projection_threads
           WHERE thread_id = ${threadId}

@@ -552,6 +552,9 @@ export function useSettingsRestore(onRestored?: () => void) {
     ...(settings.boringSidebarMultilineRows !== DEFAULT_UNIFIED_SETTINGS.boringSidebarMultilineRows
       ? [gt`Two-line folder rows`]
       : []),
+    ...(settings.sidebarForkDisplay !== DEFAULT_UNIFIED_SETTINGS.sidebarForkDisplay
+      ? ["Show forks under parent"]
+      : []),
     ...(settings.sidebarAutoSettleAfterDays !== DEFAULT_UNIFIED_SETTINGS.sidebarAutoSettleAfterDays
       ? [gt`Auto-settle inactive threads`]
       : []),
@@ -770,6 +773,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       sidebarWorkingShelfEnabled: DEFAULT_UNIFIED_SETTINGS.sidebarWorkingShelfEnabled,
       boringSidebarEnabled: DEFAULT_UNIFIED_SETTINGS.boringSidebarEnabled,
       boringSidebarMultilineRows: DEFAULT_UNIFIED_SETTINGS.boringSidebarMultilineRows,
+      sidebarForkDisplay: DEFAULT_UNIFIED_SETTINGS.sidebarForkDisplay,
       sidebarAutoSettleAfterDays: DEFAULT_UNIFIED_SETTINGS.sidebarAutoSettleAfterDays,
       sidebarAutoSettleKeepPullRequests: DEFAULT_UNIFIED_SETTINGS.sidebarAutoSettleKeepPullRequests,
       sidebarAutoSettleOnMerge: DEFAULT_UNIFIED_SETTINGS.sidebarAutoSettleOnMerge,
@@ -1067,6 +1071,33 @@ export function GeneralSettingsPanel() {
           }
         />
         <BoringSidebarRow />
+        <SettingsRow
+          {...setting("sidebar-fork-display")}
+          description={
+            <T>Nest forked threads under their parent when both are in the same sidebar section.</T>
+          }
+          resetAction={
+            settings.sidebarForkDisplay !== DEFAULT_UNIFIED_SETTINGS.sidebarForkDisplay ? (
+              <SettingResetButton
+                ariaLabel={gt`Reset fork display to default`}
+                onClick={() =>
+                  updateSettings({
+                    sidebarForkDisplay: DEFAULT_UNIFIED_SETTINGS.sidebarForkDisplay,
+                  })
+                }
+              />
+            ) : null
+          }
+          control={
+            <Switch
+              checked={settings.sidebarForkDisplay === "nested"}
+              onCheckedChange={(checked) =>
+                updateSettings({ sidebarForkDisplay: checked ? "nested" : "flat" })
+              }
+              aria-label={gt`Show forks under parent`}
+            />
+          }
+        />
       </SettingsSection>
 
       <SettingsSection {...subsection("confirmations")}>

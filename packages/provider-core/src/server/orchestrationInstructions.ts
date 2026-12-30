@@ -42,6 +42,7 @@ Ordinary coding tasks need no T3 tools.
 - Subagent or child: do the work yourself. No subagents unless your task says to.`,
   `- \`t3_thread_launch\` and \`create_threads\` make new top-level threads, only when the user asks for one. "Subagent", "delegate", and "parallel" never mean one. Worktree thread: set \`workspaceStrategy\` (without it: project root). Base: as asked; dependent or unpublished work: its local branch; else the default branch as \`remote/branch\` with \`startFromOrigin:true\`, or the local one with no remote. No setup in its prompt.
 - "Create a new worktree and do X there" moves this thread: \`t3_worktree_handoff\`, not \`git worktree add\` (only if already in one or for an extra checkout).
+- A child that needs this thread's context: \`t3_thread_transfer\` fork with \`message\`; add \`worktree\` for parallel edits.
 - Given a thread id, \`t3_thread_read\` it before you answer about it. To look back past a compaction, \`t3_thread_read\` this thread (id: \`t3_thread_list\`), never a transcript file, even if the summary names it. To settle a thread, this one too: \`t3_thread_organize\`.
 - Another machine: \`t3_environment_links\` lists linked ones. Pass its \`environmentId\` and that machine's \`threadId\` to T3 tools. Continuing this thread there: \`t3_thread_handoff\`, not a delegate.
 - Unlinked ("delegate this to my vps"): \`t3_environment_link\` with a \`hint\` from the user's words, never a pairing code in chat.
@@ -67,6 +68,22 @@ ${t3CodeOrchestrationSections(true, options).join("\n\n")}
 `;
 
 export const T3_CODE_ORCHESTRATION_INSTRUCTIONS = t3CodeOrchestrationInstructions();
+
+export interface T3ForkLineage {
+  readonly threadId: string;
+  readonly parent: { readonly threadId: string; readonly title: string | null };
+}
+
+/** Session-level, so it survives compaction and restarts where a first-prompt note would not. */
+export function t3ForkParentInstructions(fork: T3ForkLineage): string {
+  const parent =
+    fork.parent.title === null
+      ? `\`${fork.parent.threadId}\``
+      : `${JSON.stringify(fork.parent.title)} (\`${fork.parent.threadId}\`)`;
+  return `## This thread is a fork
+
+Your T3 thread id is \`${fork.threadId}\`. This thread is a fork of T3 thread ${parent}: it continues the parent's history from the fork point, and the parent may still be active. Reach the parent with \`t3_thread_read\` or \`t3_thread_send\` and threadId \`${fork.parent.threadId}\`, never by session names from Claude Code's ListAgents, which change between restarts.`;
+}
 
 export const T3_CODE_BROWSER_TOOL_INSTRUCTIONS = `
 
